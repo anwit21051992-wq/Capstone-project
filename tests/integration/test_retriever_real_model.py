@@ -1,7 +1,7 @@
 """
 Retriever against the real BGE model (task 1.7). Skipped when the model is not cached.
 
-Builds the 47 chunks from the saved Groww pages, embeds them with the real model and checks
+Builds the 68 chunks from the saved Groww pages, embeds them with the real model and checks
 the strategy's headline behaviour: paraphrases route to the right section, unknown schemes and
 unsupported attributes are "not covered", scheme-less questions are ambiguous.
 Thresholds are the shipped defaults, so this also guards against a model or descriptor change
@@ -35,6 +35,10 @@ FIXTURE_FOR = {
     "hdfc-gold-etf-fof": "hdfc-gold-etf-fof",
     "groww-help-elss-tax-statement": "help-elss-tax-statement",
     "groww-help-cas": "help-cas",
+    "groww-pricing-stocks": "pricing-stocks",
+    "groww-pricing-fno": "pricing-fno",
+    "groww-pricing-us-stocks": "pricing-us-stocks",
+    "groww-pricing-mutual-funds": "pricing-mutual-funds",
 }
 
 
@@ -59,7 +63,7 @@ def retriever() -> Retriever:
         result = chunk_source(source, page)
         assert isinstance(result, ChunkedSource)
         chunks.extend(result.chunks)
-    assert len(chunks) == 47
+    assert len(chunks) == 68
 
     import asyncio
 

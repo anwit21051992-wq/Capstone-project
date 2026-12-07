@@ -2,7 +2,7 @@
 harness.py — load and score the golden question set (tasks 1.13, 1.14).
 
 Used by ``scripts/calibrate_thresholds.py`` (picks the thresholds) and
-``tests/integration/test_golden_set.py`` (guards them). The corpus is the 47 chunks built from the
+``tests/integration/test_golden_set.py`` (guards them). The corpus is the 68 chunks built from the
 saved Groww pages in ``tests/fixtures/groww``, embedded with the real BGE model, so a run is
 reproducible and needs no network.
 
@@ -47,6 +47,10 @@ FIXTURE_FOR = {
     "hdfc-gold-etf-fof": "hdfc-gold-etf-fof",
     "groww-help-elss-tax-statement": "help-elss-tax-statement",
     "groww-help-cas": "help-cas",
+    "groww-pricing-stocks": "pricing-stocks",
+    "groww-pricing-fno": "pricing-fno",
+    "groww-pricing-us-stocks": "pricing-us-stocks",
+    "groww-pricing-mutual-funds": "pricing-mutual-funds",
 }
 
 Split = Literal["dev", "heldout"]
@@ -123,7 +127,7 @@ class CachingEmbedder:
 def build_fixture_retriever(
     registry: SourceRegistry | None = None, embedder: Embedder | None = None
 ) -> Retriever:
-    """A retriever over the 47 chunks of the saved Groww pages, embedded with the real model."""
+    """A retriever over the 68 chunks of the saved Groww pages, embedded with the real model."""
     registry = registry or SourceRegistry(path=ROOT / "config" / "source_registry.yaml")
     embedder = CachingEmbedder(embedder or FastEmbedEmbedder(local_files_only=True))
     chunks = []

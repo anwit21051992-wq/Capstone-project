@@ -100,9 +100,10 @@ class Settings(BaseSettings):
 
     # ── Google Workspace (through the MCP server, tasks 2.10 and 2.11) ────
     # The Google credentials live on the MCP server, not here. The URL is the SSE endpoint of
-    # https://github.com/n21jindal-maker/MCP-Server, for example https://<app>.up.railway.app/mcp/sse
+    # https://github.com/n21jindal-maker/MCP-Server_Render, for example https://mcp-server-render-kbbk.onrender.com/mcp/sse
     mcp_server_url: str = Field(default="", description="SSE endpoint of the Workspace MCP server")
-    mcp_connect_timeout_seconds: float = Field(default=20.0, gt=0)
+    # 90 s: Render's free tier sleeps when idle and the first connection wakes the service (~1 min)
+    mcp_connect_timeout_seconds: float = Field(default=90.0, gt=0)
     # Bearer token for the operator API (task 2.18). Empty = the state-changing endpoints refuse everything.
     # A stopgap until the Phase 5 sessions and roles (arch §10.3).
     api_token: str = Field(default="")

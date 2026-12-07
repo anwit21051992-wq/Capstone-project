@@ -48,7 +48,22 @@ LIVE = [
     ("Who is the fund manager of HDFC Large Cap Fund?", "hdfc-large-cap", ["Rahul Baijal"]),
     ("What annual fee does HDFC Mid Cap charge?", "hdfc-mid-cap", ["0.73%"]),
     ("What's the least I can invest monthly in HDFC Large Cap?", "hdfc-large-cap", ["100"]),
+    # Groww pricing pages (task 1.17)
+    ("What is the brokerage on Groww for equity delivery trades?", "groww-pricing-stocks", ["₹20", "0.1%", "lower"]),
+    ("What are Groww's brokerage charges for futures and options?", "groww-pricing-fno", ["₹20", "per executed order"]),
+    ("What does Groww charge as brokerage on US stocks?", "groww-pricing-us-stocks", ["0.1%", "$1", "higher"]),
+    ("What is the STT on intraday stock trades?", "groww-pricing-stocks", ["0.025%", "sell"]),
+    ("What is the interest rate on MTF?", "groww-pricing-stocks", ["14.95%"]),
+    ("Does Groww charge for investing in mutual funds?", "groww-pricing-mutual-funds", ["₹0"]),
 ]  # fmt: skip
+
+# Questions on a topic the pricing pages DO mention, but whose answer they do not hold (a process, not a fee):
+# retrieval returns the nearest chunk, and the model must say NOT_COVERED instead of answering from it.
+PROCESS_QUESTIONS = [
+    "How do I transfer my demat account to Groww?",
+    "How do I close my Groww demat account?",
+    "How do I transfer my shares from another broker to Groww?",
+]
 
 
 @pytest.fixture(scope="module")
@@ -68,6 +83,24 @@ async def test_real_model_answers_with_the_right_fact(generator, question, page,
     assert len(split_sentences(a.answer)) <= 3
     assert compliance_scanner.scan_advice(a.answer, "outbound") == []  # no advice language
     assert a.tokens_used < 1000  # the budget math in the plan holds
+
+
+@pytest.mark.parametrize("question", PROCESS_QUESTIONS)
+async def test_real_model_does_not_answer_a_process_question_from_a_fee_chunk(generator, question):
+    a = await generator.answer(question)
+    assert a.status == "not_covered", (a.status, a.answer)
+    assert a.citation is None and not a.answer
+
+
+async def test_real_model_refuses_other_brokers_and_products_without_a_source(generator):
+    for question in ("What is Zerodha's brokerage?", "Can I trade crypto on Groww?"):
+        a = await generator.answer(question)
+        assert a.status == "not_covered" and a.citation is None, (question, a.status)
+
+
+async def test_real_model_asks_which_product_when_none_is_named(generator):
+    a = await generator.answer("What is the brokerage charged by Groww?")
+    assert a.status == "ambiguous_scheme" and len(a.candidate_scheme_ids) >= 3
 
 
 async def test_real_model_says_not_covered_when_the_chunk_lacks_the_answer(generator):

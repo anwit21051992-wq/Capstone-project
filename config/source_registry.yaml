@@ -122,6 +122,66 @@ sources:
     topics:
       - statement_download
 
+# ── Pricing pages: what Groww charges (source-mapping section 7) ──
+  # Not schemes: one entry per product. A question that names a product ("brokerage on F&O") reads that page;
+  # one that names none ("what is the brokerage?") is ambiguous and asks which product. Aliases must not overlap
+  # in meaning: the retriever drops an alias that sits inside a longer one ("us stocks" beats "stocks").
+  - scheme_id: "groww-pricing-stocks"
+    scheme_name: "Groww Pricing: Stocks"
+    source_url: "https://groww.in/pricing/stocks"
+    document_type: "pricing_page"
+    domain: "groww.in"
+    aliases: ["stocks", "stock", "shares", "equity", "equities", "delivery", "intraday", "demat", "mtf", "margin trading", "indian stocks"]
+    active: true
+    topics:
+      - account_charges
+      - brokerage
+      - regulatory_charges
+      - penalty_charges
+      - other_charges
+      - broker_registration
+
+  - scheme_id: "groww-pricing-fno"
+    scheme_name: "Groww Pricing: Futures & Options"
+    source_url: "https://groww.in/pricing/futures-and-options"
+    document_type: "pricing_page"
+    domain: "groww.in"
+    aliases: ["f&o", "fno", "f and o", "futures", "options", "futures and options", "derivatives", "commodity"]
+    active: true
+    topics:
+      - account_charges
+      - brokerage
+      - regulatory_charges
+      - penalty_charges
+      - other_charges
+      - broker_registration
+
+  - scheme_id: "groww-pricing-us-stocks"
+    scheme_name: "Groww Pricing: US Stocks"
+    source_url: "https://groww.in/pricing/us-stocks"
+    document_type: "pricing_page"
+    domain: "groww.in"
+    aliases: ["us stocks", "us stock", "us shares", "us equities", "american stocks", "international stocks", "global stocks"]
+    active: true
+    topics:
+      - account_charges
+      - brokerage
+      - regulatory_charges
+      - other_charges
+      - broker_registration
+
+  - scheme_id: "groww-pricing-mutual-funds"
+    scheme_name: "Groww Pricing: Mutual Funds"
+    source_url: "https://groww.in/pricing/mutual-funds"
+    document_type: "pricing_page"
+    domain: "groww.in"
+    aliases: ["mutual fund charges", "mutual fund pricing", "mf charges", "mf pricing", "mf commission", "mutual fund commission"]
+    active: true
+    topics:
+      - account_charges
+      - mf_transaction_charges
+      - mf_commission_rates
+
 # ── Citation domains ──────────────────────────────────────────
 # Every citation URL in any reply or explainer MUST come from one of these domains.
 allowed_citation_domains:

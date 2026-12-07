@@ -114,6 +114,28 @@ SPECIAL = [
     ("statement_download", "groww-help-cas", "How do I generate my CAS from CAMS?", "CAMS"),
     ("statement_download", "groww-help-cas", "Where can I download my consolidated account statement?", "CAS"),
     ("statement_download", "groww-help-elss-tax-statement", "How can I download my ELSS tax statement?", "ELSS"),
+    # Groww pricing pages (task 1.17). A question that names a product reads that page; the expected facts
+    # are written by hand from the saved pages (tests/fixtures/groww/pricing-*.json).
+    ("brokerage", "groww-pricing-stocks", "What is the brokerage on Groww for stocks?", "whichever is lower"),
+    ("account_charges", "groww-pricing-stocks", "What are the account opening charges for stocks on Groww?", "₹0"),
+    ("regulatory_charges", "groww-pricing-stocks", "What is the STT on delivery and intraday trades in stocks?", "Delivery 0.1% on buy and sell"),
+    ("penalty_charges", "groww-pricing-stocks", "What is the auto square-off charge for stocks?", "₹50 per position"),
+    ("other_charges", "groww-pricing-stocks", "What are the pledge charges for stocks on Groww?", "₹20 per ISIN"),
+    ("broker_registration", "groww-pricing-stocks", "What is the SEBI stock broker registration number of Groww for stocks?", "INZ000301838"),
+    ("brokerage", "groww-pricing-fno", "What is the brokerage for F&O trades on Groww?", "₹20 per executed order"),
+    ("account_charges", "groww-pricing-fno", "What is the account maintenance charge for F&O?", "₹0"),
+    ("regulatory_charges", "groww-pricing-fno", "What is the STT on options in F&O?", "Equity options 0.15% on premium on sell"),
+    ("penalty_charges", "groww-pricing-fno", "What are the cash shortfall charges for F&O?", "0.038% + GST per day"),
+    ("other_charges", "groww-pricing-fno", "What are the API charges for F&O trading?", "₹499 per month"),
+    ("broker_registration", "groww-pricing-fno", "What is Groww's MCX trading member ID for F&O?", "57420"),
+    ("brokerage", "groww-pricing-us-stocks", "What is the brokerage on US stocks?", "0.1% or $1 per executed order, whichever is higher"),
+    ("account_charges", "groww-pricing-us-stocks", "Is there an account opening charge for US stocks?", "$0"),
+    ("regulatory_charges", "groww-pricing-us-stocks", "What is the SEC fee on US stocks?", "0.00206% of trade value"),
+    ("other_charges", "groww-pricing-us-stocks", "What are the forex conversion charges for US stocks?", "Zero charges by Groww"),
+    ("broker_registration", "groww-pricing-us-stocks", "What is Groww's IFSC broker dealer registration number for US stocks?", "IFSC/BD/2022-23/0009"),
+    ("mf_transaction_charges", "groww-pricing-mutual-funds", "Does Groww charge a fee to invest in or redeem mutual funds?", "No charge for investing in or redeeming from mutual funds"),
+    ("mf_commission_rates", "groww-pricing-mutual-funds", "What commission rate does Groww earn on arbitrage funds?", "0.00% - 0.70%"),
+    ("account_charges", "groww-pricing-mutual-funds", "What is the account opening charge for mutual fund charges on Groww?", "₹0"),
 ]  # fmt: skip
 
 # Sections a scheme does not have; the registry records them as topic_missing.

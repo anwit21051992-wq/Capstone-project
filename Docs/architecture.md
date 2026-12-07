@@ -770,6 +770,7 @@ After the three agents return (or time out), the Controller picks the draft type
 | 1 | Compliance-in flags `pii` (PII the regex missed) | *(continue)* | Controller scrubs the flagged spans from the stored question, logs `pii_filter_miss` (count only, for regex improvement), notes it in the routing note, then evaluates rules 2–8 |
 | 2 | Compliance-in flags `advice` | `refusal` | Polite refusal, restates the facts-only scope, exactly one AMFI/SEBI link from `refusal_links`. If Facts also answered a factual part, one cited fact sentence may be included within the 3-sentence cap |
 | 3 | Compliance-in flags `returns` (performance or return request) | `performance_redirect` | No figures or comparisons. Points to the scheme's registry `source_url` as the factsheet link |
+| 4a | Compliance-in = `unavailable` (timeout, error or LLM budget) | `needs_human` | No customer-facing text; the question goes to the human queue at ≥ P2. A missed advice, returns or PII flag is the costly error, so an unavailable check is never treated as `clean` (task 3.6). Evaluated before rule 4 because it protects every later rule |
 | 4 | Facts = `unavailable` (timeout or error) | `needs_human` | No customer-facing text generated; question goes to the human queue at ≥ P2 |
 | 5 | Facts = `ambiguous_scheme` (topic varies by scheme and none was named) | `clarify` | Asks which in-scope scheme the user means; contains no factual claim, so needs no citation |
 | 6 | Facts = `not_covered` | `not_covered` | States the topic isn't covered, names the search terms used; no general knowledge |
@@ -781,16 +782,17 @@ After the three agents return (or time out), the Controller picks the draft type
 ### 8.5 Pattern Classification
 
 1. **LLM step:** map the redacted question to one taxonomy `cluster_key` (§4.4).
-2. **Code step:** count reviews carrying that key by `review_date` in rolling 7-day buckets ending now — `c0` (current) and `c1..c3` (the three before).
+2. **Code step:** count reviews carrying that key by `review_date` in rolling 7-day buckets that **end at the data horizon**, the latest classified review date, not at "now" — `c0` (the latest week) and `c1..c3` (the three before). Counts come from `review_label` rows of the **current taxonomy version**. Reviews are fetched and labelled only by the weekly run, so buckets ending "now" would count the days since the last run as empty weeks: on 3 weeks of real data (2,268 reviews, 733 in the latest week) every one of 12 reportable keys became `one-off` when judged 7 days after the last fetch.
 
 | Classification | Rule (defaults; configurable) |
 |---|---|
-| `insufficient_data` | Less than 2 weeks of classified review history |
-| `rising` | `c0 ≥ 5` **and** `c0 ≥ 1.5 × mean(c1, c2, c3)` |
+| `insufficient_data` | Less than 2 weeks of classified review history under the current taxonomy version, or more than 14 days between the data horizon and now |
+| `rising` | `c0 ≥ 5` **and** `c0 ≥ 1.5 ×` the mean of the prior weeks that exist (up to `c1..c3`, never a week with no data counted as 0), and **at least 2 prior weeks** of history |
 | `recurring` | `c0 ≥ 3` and not rising |
 | `one-off` | `c0 < 3` |
+| `not_applicable` | The key is `other` or `generic_feedback`: catch-alls that are not themes and are never reported as `recurring` |
 
-The output includes `count = c0`, `window = [now − 7d, now)`, the comparison counts, and a **freshness** timestamp: reviews only carry theme labels once a weekly run has classified them, so counts are as fresh as the last weekly run. Thresholds are defaults to be calibrated on backfilled data in Phase 3 (§18, decision 8).
+The output includes `count = c0`, `window` (the 7 days ending at the data horizon), the comparison counts, `data_through` and `stale_days`, and a **freshness** note: reviews only carry theme labels once a weekly run has classified them, so counts are as fresh as the last weekly run. **Calibration data (2026-12-06):** with the baseline averaged over `c1..c3` and a week with no data counted as 0, two flat keys (`app_performance` 20 vs 18 and 22; `support_trust:fraud_privacy` 19 vs 16 and 12) were called `rising`; averaging only the weeks that exist fixes both. Three weeks of data give two week-to-week changes, so the thresholds stay at these defaults until the 10-week backfill makes a real calibration possible (§18, decision 8). `recurring` at `c0 ≥ 3` is under 0.5% of a 733-review week; a volume-scaled floor is one candidate to test.
 
 ### 8.6 Canonical Matching
 
@@ -798,7 +800,7 @@ Runs before dispatch, deterministically, with no LLM call:
 
 1. For each `fees_charges` subtopic with an active canonical explainer, test the redacted question against that subtopic's keyword list (case-insensitive, word-boundary) from `config/theme_taxonomy.yaml`.
 2. **Exactly one** topic matches → attach an explainer snapshot (ID, content, source links, last-checked) to the Composer context. **Zero or several** → no canonical; normal flow.
-3. Facts still runs. If the question asks beyond what the explainer covers — e.g. a scheme the explainer does not cite — the Composer uses Facts' citation for that part or says it is not covered. It never stretches the explainer (edge-case 4.8).
+3. Facts still runs. If the question asks beyond what the explainer covers — e.g. a scheme the explainer does not cite — the Composer uses Facts' citation for that part or says it is not covered. It never stretches the explainer (edge-case 4.8). Note: the weekly explainer cites two sample schemes (chosen by URL order), so most scheme-specific questions name a scheme it does not cover; Facts then carries the answer.
 
 ### 8.7 Reviewer Checks
 
@@ -833,6 +835,18 @@ Runs before dispatch, deterministically, with no LLM call:
 | LLM retry policy | 3 attempts, exponential backoff 2–30 s (as built in `src/core/llm.py`) |
 
 A timeout marks that agent `unavailable` for the round. The Controller does not retry a timed-out agent within the same round, and its overall budget prevents an indefinite wait (edge-cases 3.4, 3.5, 3.10).
+
+**LLM token budget (2026-12-06).** The chat model allows 8K tokens a minute and 200K a day, shared by every call including the weekly run. Measured: labelling costs about 67 tokens per review sent to the model (a normal week of about 730 reviews is about 25K tokens; the 10-week backfill about 250K, more than one day's cap); a Facts call about 390 tokens. At about 6 calls and roughly 2,500 to 3,000 tokens per question, plan on about 65 to 80 questions a day on top of a normal Monday run. When a limit blocks a call each agent has a defined result instead of a hang:
+
+| Agent | When its call cannot be made (budget, timeout or error) |
+|---|---|
+| Compliance-in | `unavailable` → `needs_human` (rule 4a): never `clean` |
+| Facts | The chunk's own text with the same citation (`source = extractive`), as built in task 1.8; other failures are `unavailable` → rule 4 |
+| Pattern | `unavailable`: the draft continues without a pattern, priority P3, and says so in the routing note |
+| Composer | The Facts chunk text as the reply, or `needs_human` when there is none |
+| Reviewer | Code checks only; the draft is flagged `reviewer_unavailable` and still needs a human approval |
+
+A reply cut off by the token cap (`finish_reason = length`, which a reasoning model can reach before it writes anything) is a failure for every agent: it is never parsed or used. Per-agent output caps leave room for the model's reasoning.
 
 ---
 
@@ -883,7 +897,7 @@ flowchart TD
 
 The problem statement's return regex includes a bare `%`, and advice detection naturally looks for words like "redeem". Applied literally, both would block the system's core answers — fee facts **are** percentages and mention redemption ("Exit load: 1% if redeemed within 1 year", "Expense ratio: 0.78%"). The rules are therefore:
 
-- A `%` is allowed only in a sentence that (a) contains a fee term from an allowlist (`exit load`, `expense ratio`, `TER`, `stamp duty`) **and** (b) is supported by the cited chunk. Every other `%` is flagged.
+- A `%` is allowed only in a sentence that (a) contains a fee term from an allowlist **and** (b) is supported by the cited chunk. Every other `%` is flagged. The allowlist is the fee vocabulary of the taxonomy (`fees_charges` subtopic keywords and prefilter words: `exit load`, `expense ratio`, `TER`, `stamp duty`, **`brokerage`**, `charges`, `fee`, `GST`, `commission`), not four terms alone: on real review text the narrow list flagged brokerage percentages such as `.1%` as returns (9 of 350 substantive reviews, 2.6%), and brokerage is the top fee complaint (task 3.4).
 - Always flagged as returns/performance: `CAGR`, `returns`, `return of`, `gained`, `grew by`, `annualised`, `better than`, `outperform`, `beat the benchmark`, NAV forecasts.
 - Advice detection targets **recommendation forms** — "you should", "we recommend", "consider redeeming", "good time to", "stay invested", "better to", "switch to" — not the bare verbs "redeem", "buy" or "sell", which appear in factual descriptions.
 - Inbound: "what is the exit load %?" is a fee question, not a returns request; the same fee-term rule applies.
@@ -1024,6 +1038,7 @@ flowchart LR
 
 ```yaml
 # source_registry.yaml
+# document_type: scheme_page | help_article | pricing_page (task 1.17: a pricing page is a product, not a scheme)
 sources:
   - scheme_id: "hdfc-large-cap"
     scheme_name: "HDFC Large Cap Fund - Direct Growth"
@@ -1153,7 +1168,7 @@ refusal_links:              # the exact pages used in refusals (must be on refus
 | **Embeddings** | BGE **`BAAI/bge-base-en-v1.5`**, 768 dimensions, run locally in the app process with FastEmbed (ONNX Runtime, no PyTorch). Vectors are L2-normalised. Queries carry BGE's retrieval instruction; chunks do not (§6.1). The model revision is pinned and its files are cached on the persistent volume. There is **no fallback model** | `bge-small-en-v1.5` (384-d, about a third of the size, weaker: the lighter option if the host is too small); `bge-m3` (multilingual, 1024-d, much larger); Gemini `gemini-embedding-2` (previous choice); sentence-transformers runtime | **Changed 2026-11-24** (ADR-11, §18 decision 11). **Not yet in code:** `src/core/llm.py` still embeds through Gemini or OpenAI, and `EMBEDDING_MODEL` still names `gemini-embedding-2`, until task 1.3. Changing model or dimension means re-embedding everything; the model guard (§6.1) enforces it |
 | **LLM** | Gemini `gemini-3.6-flash` via the `google-genai` SDK; OpenAI fallback with its own model setting; mock provider for tests (never in production) | Claude, Llama | Previous `gemini-2.0-flash` was shut down 2026-06-01. Live check: `scripts/llm_smoke.py` |
 | **Scheduler** | **GitHub Actions** cron and `workflow_dispatch`, with a gate script for catch-up | APScheduler in process; platform cron calling trigger endpoints (§11.4) | **Decided 2026-12-04** for tasks 1.12 and 2.13; a Phase 5 host (5.11) may replace it |
-| **Google Docs / Gmail** | **Workspace MCP server** (https://github.com/n21jindal-maker/MCP-Server, Node, SSE transport, deployed on Railway) called through `WorkspaceMcpClient` (`mcp` Python SDK); the Google OAuth token lives on that server | Direct Google API (the Phase 0 stub, removed) | The problem statement says "via MCP" — ADR-7, resolved 2026-12-03 |
+| **Google Docs / Gmail** | **Workspace MCP server** (https://github.com/n21jindal-maker/MCP-Server_Render, Node, SSE transport, deployed on Render) called through `WorkspaceMcpClient` (`mcp` Python SDK); the Google OAuth token lives on that server | Direct Google API (the Phase 0 stub, removed) | The problem statement says "via MCP" — ADR-7, resolved 2026-12-03 |
 | **PII detection** | Custom regex module (`src/core/pii.py`) | Presidio, spaCy NER (supplemental) | |
 | **Logging** | structlog, routed through the PII filter | | |
 | **Retries** | tenacity — 3 attempts, exponential backoff | | |
@@ -1384,10 +1399,13 @@ These need an owner's call. Each has a recommendation and the phase by which it 
 | 5 | ~~**Statement / capital-gains download steps**~~ | — | **Resolved 2026-11-24 by spike 1.0** ([source-mapping.md §6](source-mapping.md#6-help-articles-arch-18-decision-5)): absent from all scheme pages. Statement steps come from two Groww help articles (`document_type: help_article`, added once the 1.2 parser supports them). MF capital-gains download steps stay "not covered": the only Groww article renders no server-side content | — |
 | 6 | **Fee explainer placement** | Same Doc append after the pulse · separate Doc | Same append; the 250-word cap applies to the pulse section only | Phase 2 |
 | 7 | **Non-English reviews and questions** | Translate · classify as-is · route to `other` | Classify as-is (the LLM handles Hinglish); take quotes only from English reviews | Phase 2 |
-| 8 | **Pattern and signal thresholds** | Defaults in §8.5 and §7 | Calibrate on backfilled review data | Phase 3 |
+| 8 | **Pattern and signal thresholds** | Defaults in §8.5 and §7 | **Defaults corrected 2026-12-06** (baseline over existing weeks, data-horizon anchor, `not_applicable`); calibrate on the 10-week backfill, not the 3 weeks available now | Phase 3 (task 3.20) |
 | 9 | **Auth mechanism** | Config users with hashed passwords · Google sign-in | Config users for the capstone | Phase 3 (API) |
 | 10 | **Retention** | Defaults in §13.4 | Accept the defaults | Phase 5 |
 | 11 | ~~**Embedding model**~~ | — | **Resolved 2026-11-24:** local BGE `bge-base-en-v1.5`, 768-d (ADR-11). Still to confirm in tasks 1.3 and 1.13: the runtime footprint on the chosen host, the score scale for threshold calibration (1.14), and retrieval quality on Hinglish questions (see decision 7) | — |
+| 12 | ~~**Brokerage and charges source**~~ | — | **Resolved 2026-12-07 (task 1.17):** the four Groww pricing pages (`/pricing/stocks`, `/futures-and-options`, `/us-stocks`, `/mutual-funds`) joined the corpus as `document_type: pricing_page`, 21 chunks; see [source-mapping.md §8](source-mapping.md#8-groww-pricing-pages-task-117-added-2026-12-07). The `brokerage` fee subtopic now has keywords, so the fee explainer covers it | — |
+| 13 | **Hinglish questions** | `not_covered` then `needs_human` · translate at intake | Default `not_covered`: 7.4% of substantive reviews contain Hinglish and 4 of the 12 Phase 1 retrieval misses are Hinglish; translation adds a model call per question | Phase 3 (task 3.2) |
+| 14 | **Review backfill timing** | Run the 10-week backfill before the Phase 3 demo · rely on the 3 weeks available | Open: the backfill costs about 250K tokens, two days of the daily cap; Pattern needs real history and task 3.20 needs about 8 weeks | Before the Phase 3 demo |
 
 ---
 

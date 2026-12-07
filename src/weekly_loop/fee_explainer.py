@@ -63,6 +63,7 @@ FEE_TOPIC_SECTIONS: dict[str, str] = {
     "exit_load": "exit_load",
     "expense_ratio": "expense_ratio",
     "stamp_duty": "tax",  # one sentence of the tax chunk
+    "brokerage": "brokerage",  # the Groww pricing pages (task 1.17)
 }
 
 Sleeper = Callable[[float], Awaitable[None]]

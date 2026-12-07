@@ -3,7 +3,7 @@ test_spike_pages.py — Parser + chunker over the real pages saved by spike 1.0.
 
 data/spike/ is git-ignored (third-party content), so these tests skip in CI and
 run wherever the spike data exists. They check what the trimmed fixtures cannot:
-the full 0.4–0.5 MB pages parse, the registry yields 47 chunks, and the chunked
+the full 0.4–0.5 MB pages parse, the registry yields 68 chunks, and the chunked
 values match what each page visibly displays (source-mapping §3 "Page label").
 """
 
@@ -27,6 +27,7 @@ PAGES = {
     **{s.scheme_id: SPIKE / "pages" / f"{s.scheme_id}.html" for s in REGISTRY.active_schemes()},
     "groww-help-elss-tax-statement": SPIKE / "help" / "help1.html",
     "groww-help-cas": SPIKE / "help" / "help2.html",
+    **{s.scheme_id: SPIKE / "pricing" / f"{s.scheme_id}.html" for s in REGISTRY.active_products()},
 }
 
 pytestmark = pytest.mark.skipif(
@@ -62,9 +63,9 @@ def corpus() -> dict[str, ChunkedSource]:
     return out
 
 
-def test_real_pages_yield_the_planned_47_chunks(corpus):
+def test_real_pages_yield_the_planned_68_chunks(corpus):
     assert all(isinstance(r, ChunkedSource) for r in corpus.values()), corpus
-    assert sum(len(r.chunks) for r in corpus.values()) == 47
+    assert sum(len(r.chunks) for r in corpus.values()) == 68
 
 
 def test_only_the_expected_topics_are_missing(corpus):

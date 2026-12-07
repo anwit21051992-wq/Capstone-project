@@ -173,6 +173,7 @@ class Retriever:
         self.top_k = top_k or settings.rag_top_k
         self._ready = False
         self._aliases: dict[str, list[str]] = {}
+        self._products: frozenset[str] = frozenset()  # Groww pricing pages: products, not schemes
         self._topics: list[str] = []
         self._descriptor_vectors: list[list[float]] = []
         self._unknown_terms: list[str] = []
@@ -196,10 +197,12 @@ class Retriever:
         if self._ready:
             return
         registry = self.registry
+        products = registry.active_products()
         self._aliases = {
             s.scheme_id: derive_aliases(s)
-            for s in registry.active_schemes()  # help articles are scheme-independent
+            for s in (*registry.active_schemes(), *products)  # help articles are scheme-independent
         }
+        self._products = frozenset(s.scheme_id for s in products)
         raw = yaml.safe_load(self._descriptors_path.read_text(encoding="utf-8"))
         self._unknown_terms = [normalise(t) for t in raw.get("unknown_scheme_terms", [])]
         self._unsupported_terms = sorted(
@@ -222,11 +225,30 @@ class Retriever:
     # ── Pipeline steps ─────────────────────────────────────────────────────────
 
     def resolve_schemes(self, question: str) -> list[str]:
+        """
+        The sources the question names, in registry order. An alias that sits entirely inside a longer
+        alias of another source is dropped: "brokerage on US stocks" names the US stocks page, not also
+        the Indian stocks page whose alias is just "stocks".
+        """
         self._load()
-        qn = normalise(question)
-        return [
-            sid for sid, aliases in self._aliases.items() if any(_contains(qn, a) for a in aliases)
-        ]
+        padded = f" {normalise(question)} "
+        spans: list[tuple[str, int, int]] = []
+        for sid, aliases in self._aliases.items():
+            for alias in aliases:
+                needle = f" {alias} "
+                at = padded.find(needle)
+                while at != -1:
+                    spans.append((sid, at, at + len(needle)))
+                    at = padded.find(needle, at + 1)
+        kept = {
+            sid
+            for sid, start, end in spans
+            if not any(
+                other != sid and s2 <= start and end <= e2 and (e2 - s2) > (end - start)
+                for other, s2, e2 in spans
+            )
+        }
+        return [sid for sid in self._aliases if sid in kept]
 
     def _names_unknown_scheme(self, question: str, named: list[str]) -> bool:
         qn = normalise(question)
@@ -240,7 +262,9 @@ class Retriever:
 
     def _strip_scheme_words(self, question: str, named: list[str]) -> str:
         out = question
-        for sid in named:
+        # A scheme's name only adds noise to topic routing, so it is removed. A product's words ("delivery",
+        # "intraday", "F&O", "US stocks") are part of the question's meaning and stay.
+        for sid in (n for n in named if n not in self._products):
             for alias in self._aliases[sid]:
                 out = re.sub(re.escape(alias), " ", out, flags=re.I)
         out = re.sub(r"\s+", " ", _QUERY_NOISE.sub(" ", out)).strip()
@@ -303,7 +327,8 @@ class Retriever:
             return RetrievalResult("not_covered", reason=CORPUS_EMPTY, search_terms=terms)
 
         named = self.resolve_schemes(question)
-        if self._names_unknown_scheme(question, named):
+        # A generic word such as "equity" can name a pricing page; it must not hide an unknown HDFC scheme.
+        if self._names_unknown_scheme(question, [n for n in named if n not in self._products]):
             return RetrievalResult(
                 "not_covered", reason=UNKNOWN_SCHEME, scheme_ids=tuple(named), search_terms=terms
             )

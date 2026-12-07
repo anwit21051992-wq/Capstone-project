@@ -1,0 +1,97 @@
+{
+ "page": "/pricing/us-stocks",
+ "props": {
+  "pageProps": {
+   "usStocksPricingConfig": {
+    "bannerText": {
+     "heading1": "Zero Fixed Charges",
+     "heading2": "Zero Hidden Charges",
+     "heading3": "Zero Brokerage"
+    },
+    "penalities": [],
+    "otherCharges": [
+     {
+      "type": "text",
+      "title": "Forex Conversion Charges",
+      "description": "On deposit and withdrawals - charged as per bank rates. Zero charges by Groww."
+     },
+     {
+      "type": "text",
+      "title": "18% GST",
+      "description": "On brokerage"
+     },
+     {
+      "type": "text",
+      "title": "US Regulatory Fee Calculation",
+      "description": "Fees are calculated on the exact executed quantity, including fractional shares, with no rounding of share quantity. Each fee type is aggregated separately at the daily, per-account level. After aggregation, each fee total is rounded up to the nearest cent ($0.01). Accrued fees are reflected in account balances intraday and posted at end of day."
+     },
+     {
+      "type": "text",
+      "title": "Groww IFSC Private Limited",
+      "description": "Broker Dealer reg no - IFSC/BD/2022-23/0009 | Global Access Provider (GAP) reg no - IFSCA/GAP/BD/2026-27/013"
+     }
+    ],
+    "mainPricingList": [
+     {
+      "title": "Account Opening",
+      "amount": "0",
+      "prefix": "$",
+      "iconName": "unlock",
+      "isMiIcon": false,
+      "description1": "Alpaca trading account opening",
+      "description2": ""
+     },
+     {
+      "title": "Account Maintenance Charges",
+      "amount": "0",
+      "prefix": "$",
+      "iconName": "unlock",
+      "isMiIcon": false,
+      "description1": "maintenance charges",
+      "description2": ""
+     },
+     {
+      "title": "US Stocks Brokerage",
+      "amount": "0.1%",
+      "prefix": "",
+      "amount2": "",
+      "iconName": "swap",
+      "isMiIcon": false,
+      "description1": "$1 per executed order",
+      "description2": "whichever is higher",
+      "amountSeprator": ""
+     }
+    ],
+    "regulatoryChargesList": [
+     {
+      "title": "SEC Fee",
+      "charges": {
+       "buy": false,
+       "sell": true,
+       "titleLine1": "0.00206% of trade value",
+       "titleLine2": ""
+      }
+     },
+     {
+      "title": "FINRA Fee",
+      "charges": {
+       "buy": false,
+       "sell": true,
+       "titleLine1": "$0.000195 per share (max $9.79)",
+       "titleLine2": ""
+      }
+     },
+     {
+      "title": "CAT Fee",
+      "charges": {
+       "buy": true,
+       "sell": true,
+       "titleLine1": "$0.000003 per share",
+       "titleLine2": ""
+      }
+     }
+    ]
+   }
+  }
+ }
+}

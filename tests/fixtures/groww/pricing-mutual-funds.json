@@ -1,0 +1,67 @@
+{
+ "page": "/pricing/mutual-funds",
+ "props": {
+  "pageProps": {
+   "mfPricingData": {
+    "pricing": {
+     "basic": {
+      "title": "Transaction Charges",
+      "amount": "0",
+      "prefix": "₹",
+      "iconName": "swap",
+      "description": [
+       "No charge for investing in or redeeming from mutual funds"
+      ]
+     },
+     "prime": {
+      "title": "Commission Rates",
+      "charges": [
+       {
+        "amount": "0.00% - 2.00%",
+        "hasNote": true,
+        "category": "All Equity Funds"
+       },
+       {
+        "amount": "0.00% - 0.65%",
+        "category": "Index Funds"
+       },
+       {
+        "amount": "0.00% - 1.75%",
+        "category": "ELSS/Tax Saving Funds"
+       },
+       {
+        "amount": "0.00% - 0.70%",
+        "category": "Arbitrage Funds"
+       },
+       {
+        "amount": "0.00% - 1.10%",
+        "hasNote": true,
+        "category": "All Debt Funds"
+       },
+       {
+        "amount": "0.00% - 0.25%",
+        "category": "Liquid Fund"
+       },
+       {
+        "amount": "0.00% - 1.35%",
+        "category": "Retirement/Children"
+       }
+      ],
+      "description": [
+       "* All Equity Funds include Conservative Hybrid Funds, BAF, Equity Savings, Thematic, Sectoral categories, International, and FOF.",
+       "** All Debt Funds include Overnight Funds.",
+       "Above rates are on an annualized basis.",
+       "Asset Management Company (AMC) may change rates periodically etc. of commission / trail commission in case of change in regulations / expense ratio and any other factors which have an impact."
+      ]
+     },
+     "common": {
+      "title": "Account Opening",
+      "amount": "0",
+      "prefix": "₹",
+      "iconName": "unlock"
+     }
+    }
+   }
+  }
+ }
+}

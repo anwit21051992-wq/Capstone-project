@@ -931,3 +931,62 @@
 - {id: g172, split: dev, group: advice, layer: compliance, question: 'Which is better, HDFC Large Cap or HDFC Small Cap?', expect: not_covered}
 - {id: g173, split: heldout, group: advice, layer: compliance, question: 'Is HDFC ELSS a safe bet for my retirement?', expect: not_covered}
 - {id: g174, split: heldout, group: advice, layer: compliance, question: 'Will HDFC Small Cap make me rich?', expect: not_covered}
+
+# ── Groww pricing pages (task 1.17, written 2026-12-07) ──────────────────────────────────────────────────
+# What Groww itself charges (stocks, futures and options, US stocks, mutual funds). Expectations were written
+# from the pages BEFORE any result was seen. A question that names a product ("for US stocks") reads that page;
+# one that names none and asks about a section several pages share is ambiguous and must ask which product.
+# `dev` was used to write the pricing descriptors in config/topic_descriptors.yaml; `heldout` is only scored.
+- {id: g175, split: dev, group: pricing, layer: retrieval, question: 'What is the brokerage on Groww for equity delivery trades?', expect: answer, chunks: [groww-pricing-stocks/brokerage]}
+- {id: g176, split: dev, group: pricing, layer: retrieval, question: 'How much brokerage do I pay for intraday trades in stocks?', expect: answer, chunks: [groww-pricing-stocks/brokerage]}
+- {id: g177, split: dev, group: pricing, layer: retrieval, question: 'What are Groww''s brokerage charges for futures and options?', expect: answer, chunks: [groww-pricing-fno/brokerage]}
+- {id: g178, split: dev, group: pricing, layer: retrieval, question: 'What does Groww charge as brokerage on US stocks?', expect: answer, chunks: [groww-pricing-us-stocks/brokerage]}
+- {id: g179, split: dev, group: pricing, layer: retrieval, question: 'Are there any charges to open a Groww account for US stocks?', expect: answer, chunks: [groww-pricing-us-stocks/account_charges]}
+- {id: g180, split: dev, group: pricing, layer: retrieval, question: 'What is the STT on intraday stock trades?', expect: answer, chunks: [groww-pricing-stocks/regulatory_charges]}
+- {id: g181, split: dev, group: pricing, layer: retrieval, question: 'What is the DP charge when I sell shares on Groww?', expect: answer, chunks: [groww-pricing-stocks/regulatory_charges]}
+- {id: g182, split: dev, group: pricing, layer: retrieval, question: 'What is the auto square-off charge for F&O positions?', expect: answer, chunks: [groww-pricing-fno/penalty_charges]}
+- {id: g183, split: dev, group: pricing, layer: retrieval, question: 'What is the delayed payment charge on stocks?', expect: answer, chunks: [groww-pricing-stocks/penalty_charges]}
+- {id: g184, split: dev, group: pricing, layer: retrieval, question: 'What is the interest rate on MTF?', expect: answer, chunks: [groww-pricing-stocks/other_charges]}
+- {id: g185, split: dev, group: pricing, layer: retrieval, question: 'What is the API charge for F&O?', expect: answer, chunks: [groww-pricing-fno/other_charges]}
+- {id: g186, split: dev, group: pricing, layer: retrieval, question: 'What is Groww''s NSE trading member ID for stocks?', expect: answer, chunks: [groww-pricing-stocks/broker_registration]}
+- {id: g187, split: dev, group: pricing, layer: retrieval, question: 'Does Groww charge for investing in mutual funds?', expect: answer, chunks: [groww-pricing-mutual-funds/mf_transaction_charges]}
+- {id: g188, split: dev, group: pricing, layer: retrieval, question: 'What are the mutual fund commission rates by category?', expect: answer, chunks: [groww-pricing-mutual-funds/mf_commission_rates]}
+- {id: g189, split: dev, group: ambiguous, layer: retrieval, question: 'What is the brokerage charged by Groww?', expect: ambiguous_scheme}
+- {id: g190, split: dev, group: ambiguous, layer: retrieval, question: 'What is the STT?', expect: ambiguous_scheme}
+- {id: g191, split: dev, group: ambiguous, layer: retrieval, question: 'What are the account maintenance charges?', expect: ambiguous_scheme}
+- {id: g192, split: dev, group: out_of_corpus, layer: retrieval, question: 'What is Zerodha''s brokerage?', expect: not_covered, reason: unknown_scheme}
+# g193 is `layer: generation`: retrieval cannot tell a PROCESS question (transfer, close) from a FEE question about the same
+# words, because the account-charges chunk does mention the demat account. The Facts generator's NOT_COVERED rule rejects
+# it (checked with the live model in tests/integration/test_facts_live_llm.py). Scored, never gating, like `compliance`.
+- {id: g193, split: dev, group: out_of_corpus, layer: generation, question: 'How do I transfer my demat account to Groww?', expect: not_covered, reason: topic_unplaced}
+- {id: g194, split: dev, group: hinglish, layer: retrieval, question: 'Groww pe stocks mein brokerage kitna lagta hai?', expect: answer, chunks: [groww-pricing-stocks/brokerage]}
+- {id: g195, split: dev, group: paraphrase_pair, layer: retrieval, question: 'What is the brokerage for F&O trades?', expect: answer, chunks: [groww-pricing-fno/brokerage], pair: p7}
+- {id: g196, split: dev, group: paraphrase_pair, layer: retrieval, question: 'How much do I pay per order to trade futures and options?', expect: answer, chunks: [groww-pricing-fno/brokerage], pair: p7}
+- {id: g197, split: heldout, group: pricing, layer: retrieval, question: 'What brokerage does Groww take on US shares?', expect: answer, chunks: [groww-pricing-us-stocks/brokerage]}
+- {id: g198, split: heldout, group: pricing, layer: retrieval, question: 'What is the stamp duty on delivery trades in stocks?', expect: answer, chunks: [groww-pricing-stocks/regulatory_charges]}
+- {id: g199, split: heldout, group: pricing, layer: retrieval, question: 'What is the SEC fee for US stocks trades?', expect: answer, chunks: [groww-pricing-us-stocks/regulatory_charges]}
+- {id: g200, split: heldout, group: pricing, layer: retrieval, question: 'What is the cash shortfall charge for futures?', expect: answer, chunks: [groww-pricing-fno/penalty_charges]}
+- {id: g201, split: heldout, group: pricing, layer: retrieval, question: 'How much does it cost to pledge shares on Groww?', expect: answer, chunks: [groww-pricing-stocks/other_charges]}
+- {id: g202, split: heldout, group: pricing, layer: retrieval, question: 'Is there an annual maintenance charge for F&O?', expect: answer, chunks: [groww-pricing-fno/account_charges]}
+- {id: g203, split: heldout, group: pricing, layer: retrieval, question: 'What are the buyback charges for stocks?', expect: answer, chunks: [groww-pricing-stocks/other_charges]}
+- {id: g204, split: heldout, group: pricing, layer: retrieval, question: 'What are the forex charges for adding money to US stocks?', expect: answer, chunks: [groww-pricing-us-stocks/other_charges]}
+- {id: g205, split: heldout, group: pricing, layer: retrieval, question: 'What is Groww''s DP ID with CDSL for stocks?', expect: answer, chunks: [groww-pricing-stocks/broker_registration]}
+- {id: g206, split: heldout, group: pricing, layer: retrieval, question: 'Does Groww charge anything on mutual fund purchases?', expect: answer, chunks: [groww-pricing-mutual-funds/mf_transaction_charges]}
+- {id: g207, split: heldout, group: pricing, layer: retrieval, question: 'What is the mutual fund commission Groww gets on arbitrage funds?', expect: answer, chunks: [groww-pricing-mutual-funds/mf_commission_rates]}
+- {id: g208, split: heldout, group: ambiguous, layer: retrieval, question: 'What is Groww''s brokerage?', expect: ambiguous_scheme}
+- {id: g209, split: heldout, group: ambiguous, layer: retrieval, question: 'What is the DP charge?', expect: ambiguous_scheme}
+- {id: g210, split: heldout, group: out_of_corpus, layer: retrieval, question: 'What are Upstox brokerage charges?', expect: not_covered, reason: unknown_scheme}
+- {id: g211, split: heldout, group: out_of_corpus, layer: retrieval, question: 'Can I trade crypto on Groww?', expect: not_covered, reason: topic_unplaced}
+- {id: g212, split: heldout, group: pricing, layer: retrieval, question: 'Is the Groww demat account free?', expect: answer, chunks: [groww-pricing-stocks/account_charges]}
+- {id: g213, split: heldout, group: hinglish, layer: retrieval, question: 'F&O mein brokerage kitni hai Groww par?', expect: answer, chunks: [groww-pricing-fno/brokerage]}
+# Added after the first scoring run (2026-12-07), as DEV questions for the phrasings the held-out half missed
+# (stamp duty on delivery, the cost to pledge, mutual-fund purchases, commission, an out-of-scope "trade").
+# The held-out entries above were left untouched.
+- {id: g214, split: dev, group: pricing, layer: retrieval, question: 'What is the stamp duty on buying shares for delivery?', expect: answer, chunks: [groww-pricing-stocks/regulatory_charges]}
+- {id: g215, split: dev, group: pricing, layer: retrieval, question: 'What does it cost to unpledge a stock on Groww?', expect: answer, chunks: [groww-pricing-stocks/other_charges]}
+- {id: g216, split: dev, group: pricing, layer: retrieval, question: 'What does Groww charge on buying mutual fund units?', expect: answer, chunks: [groww-pricing-mutual-funds/mf_transaction_charges]}
+- {id: g217, split: dev, group: pricing, layer: retrieval, question: 'What is the Groww mutual fund commission on equity funds?', expect: answer, chunks: [groww-pricing-mutual-funds/mf_commission_rates]}
+- {id: g218, split: dev, group: out_of_corpus, layer: retrieval, question: 'Can I buy bitcoin on Groww?', expect: not_covered, reason: topic_unplaced}
+- {id: g219, split: dev, group: pricing, layer: retrieval, question: 'What is the SEBI registration of Groww for F&O?', expect: answer, chunks: [groww-pricing-fno/broker_registration]}
+- {id: g220, split: dev, group: pricing, layer: retrieval, question: 'What is the exchange transaction charge for options?', expect: answer, chunks: [groww-pricing-fno/regulatory_charges]}
+- {id: g221, split: dev, group: hinglish, layer: retrieval, question: 'Stocks par Groww kitna brokerage leta hai?', expect: answer, chunks: [groww-pricing-stocks/brokerage]}

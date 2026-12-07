@@ -41,6 +41,10 @@ FIXTURE_FOR = {
     "hdfc-gold-etf-fof": "hdfc-gold-etf-fof",
     "groww-help-elss-tax-statement": "help-elss-tax-statement",
     "groww-help-cas": "help-cas",
+    "groww-pricing-stocks": "pricing-stocks",
+    "groww-pricing-fno": "pricing-fno",
+    "groww-pricing-us-stocks": "pricing-us-stocks",
+    "groww-pricing-mutual-funds": "pricing-mutual-funds",
 }
 
 
@@ -86,7 +90,7 @@ def sections(result: ChunkedSource) -> list[str]:
     return [c.section_key for c in result.chunks]
 
 
-# ── Chunk set: one chunk per source per section, 47 in total ─────────────────
+# ── Chunk set: one chunk per source per section; 68 in total (47 + 21 from the pricing pages) ──
 
 EQUITY = [
     "overview",
@@ -101,8 +105,11 @@ EQUITY = [
 ]
 
 
-def test_current_registry_yields_exactly_47_chunks(corpus):
-    assert sum(len(r.chunks) for r in corpus.values()) == 47
+def test_current_registry_yields_exactly_68_chunks(corpus):
+    assert sum(len(r.chunks) for r in corpus.values()) == 68
+    assert (
+        sum(len(r.chunks) for sid, r in corpus.items() if not sid.startswith("groww-pricing")) == 47
+    )
 
 
 def test_section_set_per_source(corpus):
@@ -122,6 +129,31 @@ def test_section_set_per_source(corpus):
     ]
     assert sections(corpus["groww-help-cas"]) == ["statement_download"]
     assert sections(corpus["groww-help-elss-tax-statement"]) == ["statement_download"]
+    trading = ["account_charges", "brokerage", "regulatory_charges", "penalty_charges"]
+    # Stocks: the long "other charges" list is the only section that outgrows one chunk (1,500 characters).
+    assert sections(corpus["groww-pricing-stocks"]) == [
+        *trading,
+        "other_charges",
+        "other_charges",
+        "broker_registration",
+    ]
+    assert sections(corpus["groww-pricing-fno"]) == [
+        *trading,
+        "other_charges",
+        "broker_registration",
+    ]
+    assert sections(corpus["groww-pricing-us-stocks"]) == [
+        "account_charges",
+        "brokerage",
+        "regulatory_charges",
+        "other_charges",
+        "broker_registration",
+    ]
+    assert sections(corpus["groww-pricing-mutual-funds"]) == [
+        "account_charges",
+        "mf_transaction_charges",
+        "mf_commission_rates",
+    ]
 
 
 def test_missing_topics_are_reported(corpus):
@@ -132,8 +164,11 @@ def test_missing_topics_are_reported(corpus):
     }
 
 
-def test_every_chunk_is_index_zero_today(corpus):
-    assert {c.chunk_index for r in corpus.values() for c in r.chunks} == {0}
+def test_every_chunk_is_index_zero_except_the_long_stocks_charges_list(corpus):
+    later = {
+        (sid, c.section_key) for sid, r in corpus.items() for c in r.chunks if c.chunk_index != 0
+    }
+    assert later == {("groww-pricing-stocks", "other_charges")}
 
 
 # ── Chunk text ────────────────────────────────────────────────────────────────
@@ -241,9 +276,19 @@ def test_chunk_text_contains_only_labels_and_source_values(corpus):
         record = page_props.get("mfServerSideData") or page_props
         for chunk in result.chunks:
             allowed = set(LABEL_WORDS) | _MONTHS
+            if REGISTRY.get_scheme(
+                sid
+            ).is_product:  # a pricing chunk's header is the registry's name
+                allowed |= _tokens(REGISTRY.get_scheme(sid).scheme_name)
             for path in chunk.source_fields:
                 for value in _resolve(record, path):
-                    allowed |= _tokens(re.sub(r"<[^>]+>", " ", str(value)))
+                    # a path can point at a whole record: read its text, not its Python repr
+                    text = (
+                        json.dumps(value, ensure_ascii=False)
+                        if isinstance(value, dict | list)
+                        else str(value)
+                    )
+                    allowed |= _tokens(re.sub(r"<[^>]+>", " ", text))
             extra = {t for t in _tokens(chunk.text) - allowed if not t[0].isdigit()}
             assert not extra, f"{sid}/{chunk.section_key} adds words not in its source: {extra}"
 

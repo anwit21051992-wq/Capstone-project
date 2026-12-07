@@ -1,0 +1,254 @@
+{
+ "page": "/pricing/futures-and-options",
+ "props": {
+  "pageProps": {
+   "fnoPricingConfig": {
+    "bannerText": {
+     "heading1": "Zero Fixed Charges",
+     "heading2": "Zero Hidden Charges"
+    },
+    "penalities": [
+     {
+      "value": "₹50 per position",
+      "heading": "Auto Square-off charges",
+      "subHeading": "for open intraday positions by system"
+     },
+     {
+      "value": "As per actual penalty by exchange",
+      "heading": "Auction",
+      "subHeading": "If unable to deliver a stock (not in demat)"
+     },
+     {
+      "value": "0.043% + GST per day, simple interest, compounded monthly",
+      "heading": "Delayed payment charges (DPC)"
+     },
+     {
+      "value": "0.038% + GST per day",
+      "heading": "Cash shortfall charges"
+     }
+    ],
+    "otherCharges": [
+     {
+      "title": "Pledge",
+      "description": "₹20 per ISIN, for Pledge/Unpledge order"
+     },
+     {
+      "title": "18% GST",
+      "description": "On Brokerage, DP charges, Exchange Transaction charges, IPFT, SEBI Turnover charges, Delayed payment charges, DDPI charges, API charges and Auto Square-Off charges"
+     },
+     {
+      "title": "API charges",
+      "description": "₹499 per month for access to all trading APIs including live data, historical data, orders, portfolio and positions APIs"
+     },
+     {
+      "title": "Physical Delivery of derivatives",
+      "description": "₹20 per executed transaction"
+     },
+     {
+      "title": "Groww Invest Tech Private Limited (formerly known as Nextbillion Technology Private Limited)",
+      "description": "SEBI - Stock Broker - INZ000301838;  Trading Member of NSE (ID – 90187) & BSE (ID- 6699)  |  MCX (ID- 57420)  |  SEBI - DP ID - IN-DP-417-2019; Depository Participant (DP) of CDSL (DP ID - 88700/88701/88702) & NSDL (ID- IN304480)"
+     }
+    ],
+    "mainPricingList": [
+     {
+      "title": "Account Opening",
+      "amount": "0",
+      "prefix": "₹",
+      "iconName": "unlock",
+      "isMiIcon": false,
+      "description1": "trading & demat opening",
+      "description2": ""
+     },
+     {
+      "title": "Account Maintenance Charges",
+      "amount": "0",
+      "prefix": "₹",
+      "iconName": "unlock",
+      "isMiIcon": false,
+      "description1": "maintenance charges",
+      "description2": ""
+     },
+     {
+      "title": "Futures & Options Brokerage",
+      "amount": "20",
+      "prefix": "₹",
+      "iconName": "swap",
+      "isMiIcon": false,
+      "description1": "per executed order",
+      "description2": "(Equity/Commodity F&O)"
+     }
+    ],
+    "regulatoryChargesList": [
+     {
+      "title": "STT/CTT",
+      "equity": {
+       "future": {
+        "buy": false,
+        "sell": true,
+        "titleLine1": "0.05%"
+       },
+       "option": {
+        "buy": false,
+        "sell": true,
+        "titleLine1": "0.15%",
+        "titleLine2": "on premium"
+       }
+      },
+      "commodity": {
+       "future": {
+        "buy": false,
+        "sell": true,
+        "titleLine1": "0.01%"
+       },
+       "option": {
+        "buy": false,
+        "sell": true,
+        "titleLine1": "0.05%",
+        "titleLine2": "on premium"
+       }
+      }
+     },
+     {
+      "title": "Stamp Duty",
+      "equity": {
+       "future": {
+        "buy": true,
+        "sell": false,
+        "titleLine1": "0.002%"
+       },
+       "option": {
+        "buy": true,
+        "sell": false,
+        "titleLine1": "0.003%"
+       }
+      },
+      "commodity": {
+       "future": {
+        "buy": true,
+        "sell": false,
+        "titleLine1": "0.002%"
+       },
+       "option": {
+        "buy": true,
+        "sell": false,
+        "titleLine1": "0.003%"
+       }
+      }
+     },
+     {
+      "title": "Exchange Transaction charge",
+      "equity": {
+       "future": {
+        "buy": true,
+        "sell": true,
+        "titleLine1": "NSE: 0.00173%",
+        "titleLine2": "BSE: 0.00%"
+       },
+       "option": {
+        "buy": true,
+        "sell": true,
+        "titleLine1": "NSE: 0.03503%<br>(on premium)",
+        "titleLine2": "BSE: 0.0325%<br>(on premium)"
+       }
+      },
+      "commodity": {
+       "future": {
+        "buy": true,
+        "sell": true,
+        "titleLine1": "MCX: 0.0021%",
+        "titleLine2": "NSE: 0.0001%"
+       },
+       "option": {
+        "buy": true,
+        "sell": true,
+        "titleLine1": "MCX: 0.0418%",
+        "titleLine2": "NSE: 0.001%"
+       }
+      }
+     },
+     {
+      "title": "SEBI Turnover charge",
+      "equity": {
+       "future": {
+        "buy": true,
+        "sell": true,
+        "titleLine1": "0.0001%"
+       },
+       "option": {
+        "buy": true,
+        "sell": true,
+        "titleLine1": "0.0001%"
+       }
+      },
+      "commodity": {
+       "future": {
+        "buy": true,
+        "sell": true,
+        "titleLine1": "0.0001%"
+       },
+       "option": {
+        "buy": true,
+        "sell": true,
+        "titleLine1": "0.0001%"
+       }
+      }
+     },
+     {
+      "title": "DP charges (per sell transaction)",
+      "equity": {
+       "future": {
+        "buy": true,
+        "sell": true,
+        "titleLine1": "₹0"
+       },
+       "option": {
+        "buy": true,
+        "sell": true,
+        "titleLine1": "₹0"
+       }
+      },
+      "commodity": {
+       "future": {
+        "buy": true,
+        "sell": true,
+        "titleLine1": "₹0"
+       },
+       "option": {
+        "buy": true,
+        "sell": true,
+        "titleLine1": "₹0"
+       }
+      }
+     },
+     {
+      "title": "Investor Protection Fund Trust charge",
+      "equity": {
+       "future": {
+        "buy": true,
+        "sell": true,
+        "titleLine1": "0.0001%"
+       },
+       "option": {
+        "buy": true,
+        "sell": true,
+        "titleLine1": "0.0005%"
+       }
+      },
+      "commodity": {
+       "future": {
+        "buy": true,
+        "sell": true,
+        "titleLine1": "₹0"
+       },
+       "option": {
+        "buy": true,
+        "sell": true,
+        "titleLine1": "₹0"
+       }
+      }
+     }
+    ]
+   }
+  }
+ }
+}

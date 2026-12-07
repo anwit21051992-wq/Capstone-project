@@ -29,6 +29,10 @@ FIXTURE_FOR = {
     "hdfc-gold-etf-fof": "hdfc-gold-etf-fof",
     "groww-help-elss-tax-statement": "help-elss-tax-statement",
     "groww-help-cas": "help-cas",
+    "groww-pricing-stocks": "pricing-stocks",
+    "groww-pricing-fno": "pricing-fno",
+    "groww-pricing-us-stocks": "pricing-us-stocks",
+    "groww-pricing-mutual-funds": "pricing-mutual-funds",
 }
 T1 = datetime(2026, 11, 24, 3, 0, tzinfo=UTC)  # Monday 08:30 IST
 
@@ -113,11 +117,11 @@ class TestFirstRun:
     async def test_ingests_every_active_source(self, db_session, fetcher, embedder, store, clock):
         result = await _run(db_session, fetcher, embedder, store, clock)
         assert result.status == "succeeded"
-        assert store.count() == 47  # arch: 47 chunks for the current registry
+        assert store.count() == 68  # 47 from schemes and help articles, 21 from the pricing pages
         assert fetcher.fetched == [s.scheme_id for s in REGISTRY.active_sources()]
-        assert len(embedder.passage_calls) == 7  # one batch per source
+        assert len(embedder.passage_calls) == 11  # one batch per source
         sql_rows = (await db_session.execute(select(CorpusChunk))).scalars().all()
-        assert len(sql_rows) == 47
+        assert len(sql_rows) == 68
 
     async def test_run_summary_logs_fetched_changed_failed(
         self, db_session, fetcher, embedder, store, clock
@@ -126,9 +130,9 @@ class TestFirstRun:
         run = (await db_session.execute(select(PipelineRun))).scalar_one()
         summary = json.loads(run.summary)
         assert run.pipeline == "ingestion" and run.status == "succeeded"
-        assert summary["sources_total"] == summary["sources_fetched"] == 7
-        assert len(summary["sources_changed"]) == 7 and summary["sources_failed"] == []
-        assert summary["chunks_added"] == 47
+        assert summary["sources_total"] == summary["sources_fetched"] == 11
+        assert len(summary["sources_changed"]) == 11 and summary["sources_failed"] == []
+        assert summary["chunks_added"] == 68
         assert summary["topics_missing"]["hdfc-elss"] == ["section_80c"]
         assert result.summary == summary
 
@@ -171,7 +175,7 @@ class TestLaterRuns:
         assert result.status == "succeeded"
         assert embedder.passage_calls == []  # no embedding calls
         assert result.summary["sources_changed"] == []
-        assert len(result.summary["sources_unchanged"]) == 7
+        assert len(result.summary["sources_unchanged"]) == 11
         metas = store.collection.get(include=["metadatas"])["metadatas"]
         assert {m["fetched_on"] for m in metas} == {"2026-12-01"}
 
@@ -208,7 +212,7 @@ class TestLaterRuns:
         ]
         after = store.collection.get(ids=before["ids"])
         assert after["metadatas"] == before["metadatas"]  # old fetched_on untouched
-        assert store.count() == 47
+        assert store.count() == 68
         warning = [a for a in await _alerts(db_session) if a.code == "ingestion_fetch_failed"]
         assert warning and warning[-1].severity == "warning"
         # other sources still refreshed
@@ -266,7 +270,7 @@ class TestFetchFailureResilience:
             "hdfc-large-cap",
             "hdfc-mid-cap",
         }
-        assert len(result.summary["sources_unchanged"]) == 5
+        assert len(result.summary["sources_unchanged"]) == 9
 
     async def test_all_sources_failing_on_first_run_is_loud(
         self, db_session, fetcher, embedder, store, clock
@@ -277,7 +281,7 @@ class TestFetchFailureResilience:
         result = await _run(db_session, fetcher, embedder, store, clock)
         assert result.status == "failed" and store.count() == 0
         errors = [a for a in await _alerts(db_session) if a.severity == "error"]
-        assert len(errors) == 7
+        assert len(errors) == 11
 
     async def test_fetch_failure_and_parse_empty_have_distinct_signatures(
         self, db_session, fetcher, embedder, store, clock
@@ -331,7 +335,7 @@ class TestFetchFailureResilience:
 
         assert result.summary["sections_lost"] == {"hdfc-large-cap": ["benchmark"]}
         assert result.status == "succeeded_with_failures"
-        assert store.count() == 47  # nothing deleted
+        assert store.count() == 68  # nothing deleted
         where = {"$and": [{"scheme_id": "hdfc-large-cap"}, {"section_key": "benchmark"}]}
         kept = store.collection.get(where=where)
         assert kept["metadatas"][0]["fetched_on"] == "2026-11-24"  # old date, not refreshed
@@ -353,7 +357,7 @@ class TestFetchFailureResilience:
         monkeypatch.setattr(pipeline, "chunk_source", flaky)
         result = await _run(db_session, fetcher, embedder, store, clock)
         assert result.status == "failed"  # first run: loud
-        assert store.count() == 47 - 9  # every other source was still ingested
+        assert store.count() == 68 - 9  # every other source was still ingested
         assert any(a.code == "ingestion_source_error" for a in await _alerts(db_session))
 
 

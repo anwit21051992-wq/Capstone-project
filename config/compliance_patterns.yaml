@@ -12,6 +12,7 @@ fee_terms:
   - "total expense ratio"
   - "ter"
   - "stamp duty"
+  - "brokerage"
 
 # Always flagged as a return / performance figure or comparison.
 returns_patterns:

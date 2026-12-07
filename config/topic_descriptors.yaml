@@ -61,6 +61,62 @@ topics:
     - "steps to generate a consolidated account statement (CAS)"
     - "get capital gains or ELSS tax report"
 
+  # ── Groww pricing pages (task 1.17): what Groww itself charges, not what a fund charges ──
+  # Product words such as "delivery", "intraday", "F&O" and "US stocks" stay in the routing text, so the
+  # phrases below may use them. "mutual fund" and "fund" are removed from a question before routing
+  # (retriever _QUERY_NOISE), so the mutual-fund phrases also work without those words.
+  brokerage:
+    - "Brokerage charged by Groww per executed order"
+    - "how much brokerage does Groww take per order"
+    - "brokerage for equity delivery and intraday trades"
+    - "brokerage for futures and options orders"
+    - "how much do I pay per order to trade"
+    - "brokerage on US stocks"
+    - "brokerage fee per executed order, whichever is lower, minimum amount"
+  account_charges:
+    - "Account opening charges"
+    - "account maintenance charges or annual maintenance charges (AMC) of the demat account"
+    - "is there any fee to open or maintain a Groww trading and demat account"
+    - "is the demat account free"
+  regulatory_charges:
+    - "Securities transaction tax (STT) rate on delivery and intraday trades"
+    - "stamp duty on buying shares, delivery or intraday"
+    - "exchange transaction charges (NSE, BSE), SEBI turnover charges, investor protection fund charges"
+    - "DP charges: depository participant charges when selling shares"
+    - "SEC fee, FINRA fee and CAT fee on US stock trades"
+    - "STT or CTT on futures and options"
+    - "exchange transaction charge on futures and options"
+  penalty_charges:
+    - "Auto square-off charges for open intraday positions"
+    - "delayed payment charges (DPC), interest when the account has a debit balance"
+    - "auction penalty when shares cannot be delivered"
+    - "cash shortfall charges"
+  other_charges:
+    - "GST on brokerage and other charges"
+    - "pledge and unpledge charges per ISIN"
+    - "cost to pledge or unpledge a stock"
+    - "cost to pledge, unpledge or margin pledge shares"
+    - "MTF (margin trading facility) interest rate per annum and MTF brokerage"
+    - "NRI brokerage, buyback charges, OFS charges and UPI mandate brokerage"
+    - "demat and remat charges, courier charges, statement charges, DDPI charges"
+    - "API charges per month for the trading APIs"
+    - "forex conversion charges when adding money for US stocks"
+  broker_registration:
+    - "Groww SEBI registration number (INZ)"
+    - "Groww trading member ID with NSE, BSE and MCX"
+    - "depository participant ID (DP ID) with CDSL and NSDL"
+    - "IFSC registration number for US stock trading"
+  mf_transaction_charges:
+    - "Does Groww charge anything to invest in or redeem mutual funds"
+    - "transaction charges on Groww for buying and selling mutual fund units"
+    - "charge on buying or redeeming units on Groww"
+    - "charge for purchasing mutual fund units on Groww"
+    - "zero charges for direct mutual fund investing"
+  mf_commission_rates:
+    - "Mutual fund commission rates by fund category"
+    - "trail commission Groww earns from mutual funds: equity, index, ELSS, arbitrage, debt, liquid"
+    - "how much commission does Groww get on equity funds"
+
 # Attributes the corpus never holds (chunking strategy, "Never chunked"). The phrase is removed
 # before routing, so "NAV and exit load of X" still answers the exit load, while a question that
 # is only about one of these ("CEO of HDFC Mutual Fund") is not covered. Whole words; grow this
@@ -111,3 +167,34 @@ unknown_scheme_terms:
   - liquid fund
   - debt fund
   - nifty 50 index
+  # Other brokers: Groww's pricing pages must never answer for them (task 1.17).
+  - zerodha
+  - upstox
+  - angel one
+  - angel broking
+  - 5paisa
+  - fyers
+  - dhan
+  - sharekhan
+  - edelweiss
+  - iifl
+  - hdfc securities
+  - icici direct
+  - paytm money
+  - kotak securities
+  # Groww products the corpus holds no page for: a pricing question about them is not covered (task 1.17).
+  - crypto
+  - cryptocurrency
+  - bitcoin
+  - ethereum
+  - ipo
+  - ipos
+  - bond
+  - bonds
+  - sgb
+  - nps
+  - insurance
+  - loan
+  - loans
+  - credit card
+  - fixed deposit

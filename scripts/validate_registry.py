@@ -25,7 +25,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from src.core.config import settings
 from src.core.logging import configure_logging, get_logger
 from src.core.registry import SourceRegistry
-from src.ingestion.sections import DOCUMENT_TYPES, HELP_ARTICLE_SECTIONS, VALID_TOPICS
+from src.ingestion.sections import (
+    DOCUMENT_TYPES,
+    HELP_ARTICLE_SECTIONS,
+    PRICING_SECTIONS,
+    VALID_TOPICS,
+)
 
 configure_logging("INFO")
 log = get_logger("scripts.validate_registry")
@@ -111,6 +116,14 @@ def validate(registry_path: Path | None = None) -> bool:
             not_help = sorted(set(scheme.topics) - HELP_ARTICLE_SECTIONS)
             if not_help:
                 errors.append(f"[{scheme.scheme_id}] help article lists scheme topics: {not_help}")
+        if scheme.document_type == "pricing_page":
+            not_pricing = sorted(set(scheme.topics) - PRICING_SECTIONS)
+            if not_pricing:
+                errors.append(
+                    f"[{scheme.scheme_id}] pricing page lists other topics: {not_pricing}"
+                )
+        elif set(scheme.topics) & PRICING_SECTIONS:
+            errors.append(f"[{scheme.scheme_id}] only a pricing page may list pricing topics")
 
     # 6. Check refusal links are non-empty
     if not registry.amfi_education_link():

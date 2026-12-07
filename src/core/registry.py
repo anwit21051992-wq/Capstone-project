@@ -67,6 +67,11 @@ class SchemeSource(BaseModel):
         """Help articles apply to every scheme: never counted or filtered as a scheme."""
         return self.document_type == "help_article"
 
+    @property
+    def is_product(self) -> bool:
+        """A Groww pricing page: a product (stocks, F&O, US stocks, mutual funds), not a scheme."""
+        return self.document_type == "pricing_page"
+
     @field_validator("source_url")
     @classmethod
     def validate_url(cls, v: str) -> str:
@@ -102,6 +107,7 @@ class SourceRegistry:
             path=str(self._path),
             scheme_count=len(self._config.sources),
             active_schemes=[s.scheme_id for s in self.active_schemes()],
+            active_products=[s.scheme_id for s in self.active_products()],
         )
 
     def _load(self) -> RegistryConfig:
@@ -147,8 +153,16 @@ class SourceRegistry:
     # ── Accessors ──────────────────────────────────────────────────────────────
 
     def active_schemes(self) -> list[SchemeSource]:
-        """Active entries that describe a scheme (help articles excluded)."""
-        return [s for s in self._config.sources if s.active and not s.is_scheme_independent]
+        """Active entries that describe a mutual-fund scheme (help articles and pricing pages excluded)."""
+        return [
+            s
+            for s in self._config.sources
+            if s.active and not s.is_scheme_independent and not s.is_product
+        ]
+
+    def active_products(self) -> list[SchemeSource]:
+        """Active Groww pricing pages. A question can name one ("brokerage on F&O") like a scheme."""
+        return [s for s in self._config.sources if s.active and s.is_product]
 
     def active_sources(self) -> list[SchemeSource]:
         """Every active entry, help articles included: what ingestion fetches."""

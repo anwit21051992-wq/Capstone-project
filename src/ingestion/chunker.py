@@ -2,6 +2,8 @@
 chunker.py — Turns a fetched page into corpus chunks (plan task 1.2).
 
 Implements the plan's "Chunking Strategy":
+  - pricing pages (task 1.17) follow the same rules: the page's own titles and values, the registry's
+    product name as the header, one chunk per pricing section;
   - one chunk per source per ``section_key`` (src/ingestion/sections.py); facts
     are 60–570 characters, so nothing is split by size unless a chunk passes
     ``max_chars``, and then only at item boundaries;
@@ -40,6 +42,7 @@ from src.ingestion.parser import (
     parse_help_article,
     parse_scheme_page,
 )
+from src.ingestion.pricing_parser import PRICING_LABELS, PricingPage, parse_pricing_page
 from src.ingestion.sections import SECTION_KEYS
 
 log = get_logger(__name__)
@@ -71,7 +74,7 @@ _UNITS = ("year", "years", "month", "months", "day", "days")
 
 #: Every word the templates may add; anything else in a chunk comes from the source.
 LABEL_WORDS: frozenset[str] = frozenset(
-    word.lower() for label in (*_LABELS, *_UNITS) for word in label.split()
+    word.lower() for label in (*_LABELS, *_UNITS, *PRICING_LABELS) for word in label.split()
 )
 
 _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
@@ -299,6 +302,27 @@ def _help_sections(article: HelpArticle) -> list[_Section]:
     ]
 
 
+# ── Pricing page sections ───────────────────────────────────────────────────────
+
+
+def _pricing_sections(page: PricingPage, header: str) -> list[_Section]:
+    """One section per pricing section key, in vocabulary order. The header is the registry's product
+    name (``Groww Pricing: Stocks``); every fact is the page's own title and value."""
+    sections = []
+    for key in SECTION_KEYS:
+        facts = page.sections.get(key)
+        if facts:
+            sections.append(
+                _Section(
+                    key,
+                    header,
+                    tuple(_sentence(f.label, f.value) for f in facts),
+                    tuple(f.path for f in facts),
+                )
+            )
+    return sections
+
+
 # ── Chunks ─────────────────────────────────────────────────────────────────────
 
 
@@ -339,6 +363,8 @@ def chunk_source(
             sections = _scheme_sections(parse_scheme_page(page.html))
         elif source.document_type == "help_article":
             sections = _help_sections(parse_help_article(page.html))
+        elif source.document_type == "pricing_page":
+            sections = _pricing_sections(parse_pricing_page(page.html), source.scheme_name)
         else:
             raise ParseEmpty(f"no parser for document_type {source.document_type!r}")
         if not sections:

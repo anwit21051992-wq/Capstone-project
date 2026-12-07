@@ -48,7 +48,10 @@ LINK_FOR_REASON: dict[RefusalReason, Literal["amfi", "sebi"]] = {
 }
 
 MAX_SENTENCES = 3
-SCOPE = "I can only share factual information about HDFC mutual fund schemes from official sources"
+SCOPE = (
+    "I can only share factual information about HDFC mutual fund schemes "
+    "and Groww's published charges from official sources"
+)
 
 # Each template: the refusal sentence (restating the scope), then the link sentence.
 _REFUSAL_SENTENCE: dict[RefusalReason, str] = {

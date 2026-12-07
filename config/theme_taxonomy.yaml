@@ -22,8 +22,8 @@ themes:
       [charge, charges, fee, fees, brokerage, brokrage, gst, commission, hidden, expense, "exit load", "stamp duty"]
     subtopics:
       # `keywords` drive deterministic canonical matching (architecture §8.6).
-      # A subtopic with no keywords is never matched to a canonical explainer, which is why
-      # `brokerage` (the real top fee complaint) has none: the corpus has no brokerage page.
+      # A subtopic with no keywords is never matched to a canonical explainer. `other_charges` has none
+      # because it is a catch-all; `brokerage` is answered from the Groww pricing pages (task 1.17).
       exit_load:
         description: "exit load or redemption charge on a fund"
         keywords: ["exit load", "exit-load", "exit charge", "redemption charge"]
@@ -35,7 +35,7 @@ themes:
         keywords: ["stamp duty"]
       brokerage:
         description: "brokerage on stock, F&O or intraday trades"
-        keywords: []
+        keywords: ["brokerage"]
       other_charges:
         description: "any other fee: platform, GST, delayed payment, withdrawal charges"
         keywords: []

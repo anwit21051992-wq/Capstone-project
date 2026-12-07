@@ -57,6 +57,14 @@ def test_section_vocabulary_matches_the_plan():
         "underlying_etf",
         "tax",
         "statement_download",
+        "account_charges",
+        "brokerage",
+        "regulatory_charges",
+        "penalty_charges",
+        "other_charges",
+        "broker_registration",
+        "mf_transaction_charges",
+        "mf_commission_rates",
     )
 
 
@@ -100,16 +108,37 @@ def production() -> SourceRegistry:
     return SourceRegistry(path=REGISTRY_PATH)
 
 
-def test_production_registry_has_five_schemes_and_two_help_articles(production):
-    assert len(production.active_schemes()) == 5
+def test_production_registry_has_five_schemes_two_help_articles_and_four_pricing_pages(production):
+    assert len(production.active_schemes()) == 5  # mutual-fund schemes only
     help_ids = {s.scheme_id for s in production.active_sources() if s.is_scheme_independent}
     assert help_ids == {"groww-help-elss-tax-statement", "groww-help-cas"}
+    products = {s.scheme_id: s.document_type for s in production.active_products()}
+    assert products == dict.fromkeys(
+        (
+            "groww-pricing-stocks",
+            "groww-pricing-fno",
+            "groww-pricing-us-stocks",
+            "groww-pricing-mutual-funds",
+        ),
+        "pricing_page",
+    )
+    assert len(production.active_sources()) == 11
 
 
 def test_every_production_topic_is_in_the_vocabulary(production):
     for source in production.all_schemes():
         unknown = set(source.topics) - VALID_TOPICS
         assert not unknown, f"{source.scheme_id}: {sorted(unknown)}"
+
+
+TRADING = {
+    "account_charges",
+    "brokerage",
+    "regulatory_charges",
+    "penalty_charges",
+    "other_charges",
+    "broker_registration",
+}
 
 
 def test_production_topics_list_every_section_each_page_has(production):
@@ -133,6 +162,14 @@ def test_production_topics_list_every_section_each_page_has(production):
         "hdfc-gold-etf-fof": common | {"underlying_etf"},
         "groww-help-elss-tax-statement": {"statement_download"},
         "groww-help-cas": {"statement_download"},
+        "groww-pricing-stocks": TRADING,
+        "groww-pricing-fno": TRADING,
+        "groww-pricing-us-stocks": TRADING - {"penalty_charges"},
+        "groww-pricing-mutual-funds": {
+            "account_charges",
+            "mf_transaction_charges",
+            "mf_commission_rates",
+        },
     }
     actual = {s.scheme_id: set(s.topics) for s in production.all_schemes()}
     assert actual == expected
@@ -177,3 +214,25 @@ def test_validate_registry_rejects_a_help_article_with_a_scheme_topic(tmp_path):
         help_entry["topics"] = ["exit_load"]
 
     assert not _load_validate()(_write_variant(tmp_path, mutate))
+
+
+def test_validate_registry_rejects_a_pricing_page_with_a_scheme_topic(tmp_path):
+    def mutate(raw):
+        entry = next(s for s in raw["sources"] if s["document_type"] == "pricing_page")
+        entry["topics"] = [*entry["topics"], "exit_load"]
+
+    assert not _load_validate()(_write_variant(tmp_path, mutate))
+
+
+def test_validate_registry_rejects_a_scheme_page_with_a_pricing_topic(tmp_path):
+    def mutate(raw):
+        raw["sources"][0]["topics"].append("brokerage")
+
+    assert not _load_validate()(_write_variant(tmp_path, mutate))
+
+
+def test_a_pricing_page_is_a_product_not_a_scheme():
+    stocks = _source(document_type="pricing_page")
+    assert stocks.is_product and not stocks.is_scheme_independent
+    assert not _source(document_type="scheme_page").is_product
+    assert not _source(document_type="help_article").is_product

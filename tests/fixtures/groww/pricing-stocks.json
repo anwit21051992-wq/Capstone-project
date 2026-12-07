@@ -1,0 +1,198 @@
+{
+ "page": "/pricing/stocks",
+ "props": {
+  "pageProps": {
+   "stockPricingConfig": {
+    "bannerText": {
+     "heading1": "Zero Fixed Charges",
+     "heading2": "Zero Hidden Charges"
+    },
+    "penalities": [
+     {
+      "value": "₹50 per position",
+      "heading": "Auto Square-off charges",
+      "subHeading": "for open intraday positions by system"
+     },
+     {
+      "value": "As per actual penalty by exchange",
+      "heading": "Auction",
+      "subHeading": "If unable to deliver a stock (not in demat)"
+     },
+     {
+      "value": "0.05% per day (inclusive of GST), simple interest, compounded monthly",
+      "heading": "Delayed payment charges (DPC)"
+     }
+    ],
+    "otherCharges": [
+     {
+      "title": "Pledge",
+      "description": "₹20 per ISIN, for Pledge/Unpledge order"
+     },
+     {
+      "title": "18% GST",
+      "description": "On Brokerage, DP charges, Exchange Transaction charges, IPFT, SEBI Turnover charges, Delayed payment charges, DDPI charges, KYC modification request charges, API charges and Auto Square-Off charges"
+     },
+     {
+      "title": "MTF charges",
+      "description": "Brokerage - 0.1% per order of the order value  |  Interest charges - 14.95% per annum on the funded amount"
+     },
+     {
+      "title": "Intraday to MTF conversion charges",
+      "description": "MTF buy order charges are applied on Intraday to MTF conversion - 0.1% per order of the order value"
+     },
+     {
+      "title": "BSE Equity exchange transaction charges",
+      "description": "0.00345% for all groups except R, SS, ST, ZP (1.0%) X,XT,Z (0.1%) A,B,E,F,FC,G,GC,W,T (0.00375%)"
+     },
+     {
+      "title": "NRI brokerage charges",
+      "description": "Equity (Delivery and Intraday) brokerage: 0.10% with min ₹ 100 per order | F&O: ₹50/order | MF: Direct & Prime both available; Prime in line with regular plans"
+     },
+     {
+      "title": "Buyback charges",
+      "description": "Brokerage - ₹20 per executed transaction  |  DP charges - ₹20 per company, ₹0 < 100 debit value"
+     },
+     {
+      "title": "OFS Charges",
+      "description": "Brokerage - ₹20 per executed transaction"
+     },
+     {
+      "title": "Other Charges",
+      "description": "Demat/Remat: Rs.150 per certification + courier charges  |  Failed Demat Transactions: Rs.50 per ISIN  |  Pledge Invocation: Rs.20  |  Periodic/Adhoc Statement Request: • Email: Free • Physical: Rs.10 per page  |  KYC Modification Request: Rs 50 (including GST)  |  KRA Upload/ Download: Rs.50  |  Delivery Instruction Slip: • First (10 leaves): Free • Addl (10 leaves): Rs.100 + courier charges  |  Physical CMR(Client Master Report): Rs.20 + courier charges  |  Courier Charges: Max of Rs.100 or actual  |  Inter-settlement charges: Depository charges Rs. 3.5 + Groww charges Rs. 16.5 + GST  |  Restat-SOA/Redemption: Rs. 20 + GST  |  DDPI charges: Rs. 100 + GST | Depository charges for Women: Rs. 3.25"
+     },
+     {
+      "title": "UPI Mandate balance charges",
+      "description": "Equity brokerage for those using UPI Mandate balance is 1% of the order value, no maximum cap."
+     },
+     {
+      "title": "Groww Invest Tech Private Limited (formerly known as Nextbillion Technology Private Limited)",
+      "description": "SEBI - Stock Broker - INZ000301838;  Trading Member of NSE (ID – 90187) & BSE (ID- 6699)  |  MCX (ID- 57420)  |  SEBI - DP ID - IN-DP-417-2019; Depository Participant (DP) of CDSL (DP ID - 88700/88701/88702) & NSDL (ID- IN304480)"
+     }
+    ],
+    "mainPricingList": [
+     {
+      "title": "Account Opening",
+      "amount": "0",
+      "prefix": "₹",
+      "iconName": "unlock",
+      "isMiIcon": false,
+      "description1": "trading & demat opening",
+      "description2": ""
+     },
+     {
+      "title": "Account Maintenance Charges",
+      "amount": "0",
+      "prefix": "₹",
+      "iconName": "unlock",
+      "isMiIcon": false,
+      "description1": "maintenance charges",
+      "description2": ""
+     },
+     {
+      "title": "Equity Brokerage",
+      "amount": "20",
+      "prefix": "₹",
+      "amount2": "",
+      "iconName": "swap",
+      "isMiIcon": false,
+      "description1": "0.1% per executed order",
+      "description2": "whichever is lower, minimum ₹5",
+      "amountSeprator": ""
+     }
+    ],
+    "regulatoryChargesList": [
+     {
+      "title": "STT (Securities Transaction Tax)",
+      "diffDayValues": {
+       "buy": true,
+       "sell": true,
+       "titleLine1": "0.1%",
+       "titleLine2": ""
+      },
+      "sameDayValues": {
+       "buy": false,
+       "sell": true,
+       "titleLine1": "0.025%",
+       "titleLine2": ""
+      }
+     },
+     {
+      "title": "Stamp Duty",
+      "diffDayValues": {
+       "buy": true,
+       "sell": false,
+       "titleLine1": "0.015%",
+       "titleLine2": ""
+      },
+      "sameDayValues": {
+       "buy": true,
+       "sell": false,
+       "titleLine1": "0.003%",
+       "titleLine2": ""
+      }
+     },
+     {
+      "title": "Exchange Transaction charge",
+      "diffDayValues": {
+       "buy": true,
+       "sell": true,
+       "titleLine1": "NSE: 0.00307%",
+       "titleLine2": "BSE: 0.00375%"
+      },
+      "sameDayValues": {
+       "buy": true,
+       "sell": true,
+       "titleLine1": "NSE: 0.00307%",
+       "titleLine2": "BSE: 0.00375%"
+      }
+     },
+     {
+      "title": "SEBI Turnover charge",
+      "diffDayValues": {
+       "buy": true,
+       "sell": true,
+       "titleLine1": "0.0001%",
+       "titleLine2": ""
+      },
+      "sameDayValues": {
+       "buy": true,
+       "sell": true,
+       "titleLine1": "0.0001%",
+       "titleLine2": ""
+      }
+     },
+     {
+      "title": "DP charges (per sell transaction)",
+      "diffDayValues": {
+       "buy": false,
+       "sell": true,
+       "titleLine1": "Depository: ₹3.5 (male)<br>and ₹3.25 (female)",
+       "titleLine2": "Groww: ₹16.5<br>(₹0 for < 100<br>debit value)"
+      },
+      "sameDayValues": {
+       "buy": true,
+       "sell": true,
+       "titleLine1": "₹0",
+       "titleLine2": ""
+      }
+     },
+     {
+      "title": "Investor Protection Fund Trust charge",
+      "diffDayValues": {
+       "buy": true,
+       "sell": true,
+       "titleLine1": "NSE: 0.0001%",
+       "titleLine2": ""
+      },
+      "sameDayValues": {
+       "buy": true,
+       "sell": true,
+       "titleLine1": "NSE: 0.0001%",
+       "titleLine2": ""
+      }
+     }
+    ]
+   }
+  }
+ }
+}

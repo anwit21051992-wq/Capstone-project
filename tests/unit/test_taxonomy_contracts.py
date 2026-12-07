@@ -57,7 +57,10 @@ class TestTaxonomy:
             ("exit load and expense ratio both?", ["exit_load", "expense_ratio"]),
             ("How do I download my statement?", []),
             ("Is there a charge for SIP?", []),  # other_charges has no keywords
-            ("brokerage is too high", []),  # brokerage has none: the corpus has no brokerage page
+            (
+                "brokerage is too high",
+                ["brokerage"],
+            ),  # answered from the Groww pricing pages (task 1.17)
             ("Can I enter later?", []),  # "ter" must match as a word only
         ],
     )

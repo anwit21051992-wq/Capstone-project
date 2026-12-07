@@ -43,6 +43,10 @@ FIXTURE_FOR = {
     "hdfc-gold-etf-fof": "hdfc-gold-etf-fof",
     "groww-help-elss-tax-statement": "help-elss-tax-statement",
     "groww-help-cas": "help-cas",
+    "groww-pricing-stocks": "pricing-stocks",
+    "groww-pricing-fno": "pricing-fno",
+    "groww-pricing-us-stocks": "pricing-us-stocks",
+    "groww-pricing-mutual-funds": "pricing-mutual-funds",
 }
 QUERIES = [
     "What is the exit load of HDFC Mid Cap?",

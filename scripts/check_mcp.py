@@ -38,9 +38,9 @@ async def main(url: str | None) -> int:
     except McpTransportError as exc:
         print(f"Could not reach the MCP server: {exc}")
         print(
-            "Check the URL (it must end in /mcp/sse), that the Railway service is running and has a"
+            "Check the URL (it must end in /mcp/sse), that the Render service is running and has a"
         )
-        print("public domain, and that the port is not part of the URL (Railway serves 443).")
+        print("public domain, and that the port is not part of the URL (Render serves 443).")
         return 2
     print("Server tools:", ", ".join(names))
     missing = sorted(ALLOWED_TOOLS - set(names))

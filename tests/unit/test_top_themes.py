@@ -128,7 +128,7 @@ class TestTopFeeConfusion:
 
     def test_explainable_only_when_the_subtopic_has_keywords(self):
         for sub, expected in [("exit_load", True), ("expense_ratio", True), ("stamp_duty", True),
-                              ("brokerage", False), ("other_charges", False)]:  # fmt: skip
+                              ("brokerage", True), ("other_charges", False)]:  # fmt: skip
             assert top_fee_confusion([fees(**{sub: 4})]).explainable is expected, sub
 
     def test_it_is_found_even_when_fees_are_not_a_top_three_theme(self):
@@ -192,7 +192,7 @@ async def test_the_clusterer_result_carries_the_selection(db_session):
     ]  # 6, then 3 = 3 by id
     assert isinstance(result.top_fee_confusion, FeeConfusion)
     assert (result.top_fee_confusion.subtopic, result.top_fee_confusion.count) == ("brokerage", 4)
-    assert result.top_fee_confusion.explainable is False
+    assert result.top_fee_confusion.explainable is True
     assert set(result.top_fee_confusion.review_ids) <= set(
         next(c for c in result.clusters if c.theme_id == "fees_charges").review_ids
     )

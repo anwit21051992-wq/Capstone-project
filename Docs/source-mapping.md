@@ -168,3 +168,25 @@ The entries as added to `config/source_registry.yaml`:
 | 1.13 Golden set | Topics marked ❌ in §4 are the "not covered" cases: Section 80C, gold FoF minimums, MF capital-gains download, the underlying ETF's expense ratio. |
 
 > **Disclaimer:** Facts-only. No investment advice.
+
+## 8. Groww Pricing Pages (task 1.17, added 2026-12-07)
+
+Four more sources, resolving the Phase 3 open decision on a brokerage source (arch §18 decision 12). Fetched 2026-12-07 (HTTP 200 for all four; `robots.txt` allows `/pricing/`). Like the scheme pages they are Next.js pages with their data in `__NEXT_DATA__`; the parser is `src/ingestion/pricing_parser.py`, never HTML selectors.
+
+| Registry id | URL | Payload key | Sections (one chunk each; `other_charges` splits when long) |
+|---|---|---|---|
+| `groww-pricing-stocks` | `/pricing/stocks` | `stockPricingConfig` | `account_charges`, `brokerage`, `regulatory_charges`, `penalty_charges`, `other_charges` (2 parts), `broker_registration` |
+| `groww-pricing-fno` | `/pricing/futures-and-options` | `fnoPricingConfig` | the same six sections |
+| `groww-pricing-us-stocks` | `/pricing/us-stocks` | `usStocksPricingConfig` | `account_charges`, `brokerage`, `regulatory_charges`, `other_charges`, `broker_registration` (no penalties on the page) |
+| `groww-pricing-mutual-funds` | `/pricing/mutual-funds` | `mfPricingData` | `mf_transaction_charges`, `account_charges`, `mf_commission_rates` |
+
+That is 21 chunks, so the corpus is **68 chunks from 11 sources**.
+
+**Rules.**
+- **Products, not schemes.** A pricing page has `document_type: pricing_page`. It is named in a question by its own aliases ("US stocks", "F&O", "intraday", "mutual fund commission") and never counts as an HDFC scheme: `active_schemes()` still returns the 5 funds; `active_products()` returns the 4 pages.
+- **Words come from the page.** A value is the page's own text and flags. The only added words are the table headers `Delivery` and `Intraday`, `on buy and sell` from the buy/sell flags, and `or` where the page says "whichever is lower".
+- **The banner is not a fact.** "Zero Fixed Charges", "Zero Hidden Charges" and "Zero Brokerage" are headlines. The US page says "Zero Brokerage" next to a priced brokerage of 0.1% or $1, so only the priced table is kept.
+- **Registration lines** (SEBI number, NSE/BSE/MCX member IDs, DP IDs) are their own section, `broker_registration`; the PII redactor leaves them intact (checked: 0 redactions on all four pages).
+- **Shared section keys** across the stocks, F&O and US pages mean a pricing question that names no product returns `ambiguous_scheme` ("which product?").
+
+**Known limits.** Hinglish pricing questions miss (`topic_unplaced` or the wrong topic). "ELSS" is also an alias of the HDFC ELSS scheme, so "commission on ELSS funds" resolves to the scheme, not the pricing page (the golden set uses arbitrage funds). Questions about a *process* on the same words ("transfer my demat account") reach the account-charges chunk at retrieval; the Facts generator's NOT_COVERED rule refuses them (checked with the live model). A non-fee Groww question that names no product ("reset my password") may get `ambiguous_scheme` rather than `not_covered`; it is never answered. Other brokers (Zerodha, Upstox, and so on) and Groww products with no page (crypto, IPOs, bonds) are `unknown_scheme_terms` and give `not_covered`.

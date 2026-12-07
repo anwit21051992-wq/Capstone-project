@@ -1,7 +1,7 @@
 """
 workspace_mcp.py — client for the Google Workspace MCP server (tasks 2.10 and 2.11).
 
-The server (https://github.com/n21jindal-maker/MCP-Server) is a Node service that holds the Google
+The server (https://github.com/n21jindal-maker/MCP-Server_Render) is a Node service that holds the Google
 OAuth token and exposes three MCP tools over SSE (``GET /mcp/sse``, ``POST /mcp/message``):
 
     google_docs_append   documentId, content          append text at the END of a Doc
