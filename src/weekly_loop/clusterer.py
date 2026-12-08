@@ -261,6 +261,26 @@ class ReviewClusterer:
             rows.append(f"[r{i}] {text}")
         return "REVIEWS\n" + "\n".join(rows)
 
+    # ── Shared with the Pattern Agent (task 3.3) ───────────────────────────────
+    # A question and a review must get the same label for the same words, so the Pattern Agent uses this
+    # prompt, this parser and this label check instead of its own copies.
+
+    @property
+    def system_prompt(self) -> str:
+        return self._system
+
+    def single_prompt(self, text: str) -> str:
+        """The batch prompt for exactly one text, laid out as ``_prompt`` lays out a batch."""
+        return "REVIEWS\n[r1] " + " ".join(text.split())[:MAX_REVIEW_CHARS]
+
+    def resolve_label(self, raw: str) -> tuple[Label, bool]:
+        """(label, was_valid): an unknown label becomes ``other:general``."""
+        return self._resolve(raw)
+
+    @staticmethod
+    def parse_labels(text: str, size: int) -> tuple[dict[int, str], int]:
+        return ReviewClusterer._parse(text, size)
+
     # ── Pre-filter ─────────────────────────────────────────────────────────────
 
     def needs_model(self, text: str) -> bool:

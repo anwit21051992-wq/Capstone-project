@@ -71,6 +71,9 @@ class Settings(BaseSettings):
     cluster_max_completion_tokens: int = Field(default=800, ge=100, le=4000)
     facts_timeout_seconds: float = Field(default=20.0, gt=0)  # arch §8.8 per-agent timeout
     facts_cache_size: int = Field(default=256, ge=0)
+    pattern_timeout_seconds: float = Field(
+        default=20.0, gt=0
+    )  # arch §8.8 per-agent timeout (task 3.3)
 
     # ── Embeddings (local BGE via FastEmbed; arch ADR-11) ─────────────────
     # Changing the model, revision or dimension requires re-embedding into a fresh collection.

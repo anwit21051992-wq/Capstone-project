@@ -1,0 +1,21 @@
+# Pattern Agent thresholds (architecture §8.5, plan task 3.3). Defaults; change here, not in code.
+#
+# Buckets are rolling 7-day weeks that END AT THE DATA HORIZON (the latest classified review date), not
+# at "now": reviews are fetched and labelled only by the weekly run, so buckets ending "now" would call
+# every key `one-off` once the data is a few days old (measured on real data: 12 of 12).
+#
+# Calibrated against 3 weeks of real reviews (2026-12-06): with a missing week counted as 0, two flat
+# keys were called `rising`. The baseline is the mean of the prior weeks that EXIST. Three weeks give two
+# week-to-week changes, so these stay at the defaults until the 10-week backfill allows calibration (task 3.20).
+
+version: 1
+window_days: 7
+history_weeks: 4              # c0 (latest) and c1..c3
+recurring_min_count: 3        # c0 >= 3 and not rising
+rising_min_count: 5           # c0 >= 5 ...
+rising_ratio: 1.5             # ... and c0 >= 1.5 x the baseline
+rising_min_prior_weeks: 2     # ... with at least 2 prior weeks of history
+max_stale_days: 14            # data older than this (horizon to today) is insufficient_data
+
+# Catch-alls are not themes and are never reported as recurring.
+not_applicable_themes: [other, generic_feedback]
