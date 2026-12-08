@@ -37,6 +37,7 @@ class PatternConfig(BaseModel):
     version: int
     fee_terms: list[str]
     fee_terms_exclude: list[str] = Field(default_factory=list)
+    returns_exceptions: list[str] = Field(default_factory=list)
     returns_patterns: list[str]
     advice_language_patterns: list[str]
     advice_request_patterns: list[str]
@@ -88,6 +89,7 @@ class ComplianceScanner:
         )
         self._fee_terms = _compile([re.escape(t) for t in self.fee_terms])
         self._returns = _compile(config.returns_patterns)
+        self._returns_exceptions = [re.compile(p, re.IGNORECASE) for p in config.returns_exceptions]
         self._advice_language = _compile(config.advice_language_patterns)
         self._advice_request = _compile(config.advice_request_patterns)
 
@@ -97,8 +99,13 @@ class ComplianceScanner:
     def scan_returns(self, text: str) -> list[Hit]:
         hits: list[Hit] = []
         for sentence in split_sentences(text):
+            excused = [m.span() for p in self._returns_exceptions for m in p.finditer(sentence)]
             for pattern in self._returns:
-                hits += [Hit("returns", m.group(0), sentence) for m in pattern.finditer(sentence)]
+                hits += [
+                    Hit("returns", m.group(0), sentence)
+                    for m in pattern.finditer(sentence)
+                    if not any(a <= m.start() and m.end() <= b for a, b in excused)
+                ]
             if not self._names_fee(sentence):
                 hits += [
                     Hit("returns", m.group(0), sentence) for m in _PERCENT_RE.finditer(sentence)

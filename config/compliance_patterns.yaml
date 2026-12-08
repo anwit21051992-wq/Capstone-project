@@ -13,6 +13,12 @@ fee_terms:
   - "ter"
   - "stamp duty"
   - "brokerage"
+  # Tax and levy rates are facts in the corpus (the tax chunks, the Groww pricing pages): task 3.5.
+  - "stt"
+  - "ctt"
+  - "securities transaction tax"
+  - "taxed at"
+  - "tax rate"
 
 # The taxonomy's fee vocabulary (fees_charges keywords and prefilter words: charges, fee, GST, commission,
 # expense, brokerage ...) is added to the list above at load time (task 3.4). Words the taxonomy uses to FIND
@@ -32,6 +38,16 @@ returns_patterns:
   - "outperform(s|ed|ing)?"
   - "beat(s)? the benchmark"
   - "nav (will|to|could|may) (rise|increase|go up|grow)"
+
+# A returns pattern that matches INSIDE one of these phrases is not a return or performance claim: the corpus
+# says "returns are taxed at 20%" (the tax chunks) and "rates are on an annualized basis" (the Groww mutual-fund
+# pricing page). Each phrase is narrow on purpose: "returns are high" and "annualised returns" still flag.
+returns_exceptions:
+  - 'returns (are |is )?(being )?taxed'
+  - '(tax|taxed) on (the |my |your )?returns'
+  - '\btax\b[^?.]{0,30}\bon (the |my |your )?returns'
+  - 'returns exceeding .{0,60}?\btaxed\b'
+  - 'rates are on an annuali[sz]ed basis'
 
 # Outbound: recommendation forms in a draft. Bare verbs such as "redeem", "buy" or
 # "sell" are NOT listed — they appear in factual descriptions ("if redeemed within 1 year").

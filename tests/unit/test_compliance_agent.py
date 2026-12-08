@@ -229,6 +229,7 @@ class TestResultAndLogs:
     async def test_the_summary_is_plain_data(self):
         r = await agent().scan_inbound("Should I invest in HDFC Mid Cap right now?")
         assert r.summary() == {
+            "mode": "inbound",
             "status": "flagged", "flags": ["advice"], "sources": [["advice", "code"]], "pii_spans": 0, "reason": None,
         }  # fmt: skip
 

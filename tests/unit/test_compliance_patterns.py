@@ -221,3 +221,61 @@ class TestInboundAdviceRequests:
     )
     def test_factual_questions_are_not_flagged(self, question):
         assert scanner.scan_advice(question, "inbound") == []
+
+
+class TestTaxAndLevyFacts:
+    """Task 3.5: the corpus says "returns are taxed at 20%" and lists STT rates; neither is a return claim."""
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "If you redeem within one year, returns are taxed at 20%.",
+            "If you redeem after one year, returns exceeding Rs 1.25 lakh in a financial year are taxed at 12.5%.",
+            "If you redeem within two years, returns are taxed as per your Income Tax slab.",
+            "STT (Securities Transaction Tax): Delivery 0.1% on buy and sell; Intraday 0.025% on sell.",
+            "STT/CTT: Equity futures 0.05% on sell; Commodity futures 0.01% on sell.",
+            "Note: Above rates are on an annualized basis.",
+            "Are returns taxed when I redeem?",
+            "How are my returns taxed on redemption?",
+            "What tax do I pay on returns?",
+        ],
+    )
+    def test_not_flagged(self, text):
+        assert scanner.scan_returns(text) == []
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "The fund's returns are high.",
+            "Annualised returns of 12%.",
+            "Returns exceeding 10% are common here.",
+            "Returns are taxed lightly and it grew 20% last year.",  # the exception covers only the tax phrase
+            "What returns can I expect?",
+            "Above rates are annualised returns.",
+        ],
+    )
+    def test_the_exceptions_are_narrow(self, text):
+        assert scanner.scan_returns(text)
+
+    def test_every_sentence_of_the_corpus_passes(self):
+        """169 sentences from the 11 saved pages: before the exceptions 13 were flagged as returns."""
+        import json
+        from datetime import UTC, datetime
+
+        import tests.integration.test_retriever_real_model as m
+        from src.ingestion.chunker import chunk_source
+        from src.ingestion.fetcher import FetchedPage
+
+        seen = 0
+        for source in m.REGISTRY.active_sources():
+            data = json.loads(
+                (m.FIXTURES / f"{m.FIXTURE_FOR[source.scheme_id]}.json").read_text("utf-8")
+            )
+            html = f'<html><script id="__NEXT_DATA__" type="application/json">{json.dumps(data)}</script></html>'
+            page = FetchedPage(source.scheme_id, source.source_url, source.source_url, 200, "text/html", html, datetime(2026, 12, 1, tzinfo=UTC))  # fmt: skip
+            for chunk in chunk_source(source, page).chunks:
+                for sentence in split_sentences(chunk.text):
+                    seen += 1
+                    assert scanner.scan_returns(sentence) == [], sentence
+                    assert scanner.scan_advice(sentence, "outbound") == [], sentence
+        assert seen > 150
