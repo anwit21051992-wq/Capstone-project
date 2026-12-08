@@ -14,6 +14,12 @@ fee_terms:
   - "stamp duty"
   - "brokerage"
 
+# The taxonomy's fee vocabulary (fees_charges keywords and prefilter words: charges, fee, GST, commission,
+# expense, brokerage ...) is added to the list above at load time (task 3.4). Words the taxonomy uses to FIND
+# reviews but that are not fee terms are removed here.
+fee_terms_exclude:
+  - "hidden"
+
 # Always flagged as a return / performance figure or comparison.
 returns_patterns:
   - "cagr"
@@ -43,6 +49,7 @@ advice_language_patterns:
 
 # Inbound: requests for advice in a user question.
 advice_request_patterns:
+  - "(good|safe|best|great|right) (investment|bet|buy|choice)"
   - "should i"
   - "shall i"
   - "is (this|it|the|hdfc [a-z ]+) fund (good|safe|worth)"

@@ -74,6 +74,9 @@ class Settings(BaseSettings):
     pattern_timeout_seconds: float = Field(
         default=20.0, gt=0
     )  # arch §8.8 per-agent timeout (task 3.3)
+    compliance_timeout_seconds: float = Field(default=20.0, gt=0)  # arch §8.8 (task 3.4)
+    # One short line, but a reasoning model spends tokens first; a cut-off reply is never parsed.
+    compliance_max_completion_tokens: int = Field(default=400, ge=50, le=2000)
 
     # ── Embeddings (local BGE via FastEmbed; arch ADR-11) ─────────────────
     # Changing the model, revision or dimension requires re-embedding into a fresh collection.

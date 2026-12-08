@@ -125,3 +125,99 @@ class TestSentenceSplitter:
 
     def test_question_and_exclamation(self):
         assert len(split_sentences("Is it covered? Yes! It is.")) == 3
+
+
+class TestTaxonomyFeeVocabulary:
+    """Task 3.4 / arch §9.1: the fee-% allowlist is the taxonomy's fee vocabulary, not four terms."""
+
+    def test_the_list_holds_the_yaml_terms_and_the_taxonomy_words(self):
+        terms = set(scanner.fee_terms)
+        assert {"exit load", "expense ratio", "ter", "stamp duty", "brokerage"} <= terms
+        assert {
+            "charges",
+            "charge",
+            "fee",
+            "fees",
+            "gst",
+            "commission",
+            "expense",
+            "brokrage",
+        } <= terms
+
+    def test_words_the_taxonomy_uses_to_find_reviews_but_that_are_not_fees_are_excluded(self):
+        assert "hidden" not in scanner.fee_terms
+        assert scanner.scan_returns("Hidden 5% gain every month.")
+
+    def test_a_scanner_without_the_taxonomy_has_only_the_yaml_terms(self):
+        from src.core.compliance_patterns import load_scanner
+
+        narrow = load_scanner(tax=None)
+        assert "charges" not in narrow.fee_terms and "brokerage" in narrow.fee_terms
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Brokerage is .1% per order, why so high?",  # the real-review shape: a bare ".1%"
+            "ALL BROKERAGE APP TAKING ON INTRADAY AND EQUITY.05% OR 20 BUT GROWW TAKING .1% OR 20",
+            "Why are there 0.5% charges on my intraday trade?",
+            "GST of 18% is added on every order, is that right?",
+            "They take a 0.1% fee on each withdrawal.",
+            "What commission of 1.5% does Groww earn on this fund?",
+            "The expense is 0.45% a year.",
+            "Brokrage 0.1% hai kya?",
+        ],
+    )
+    def test_fee_percentages_in_questions_and_reviews_are_not_returns(self, text):
+        assert scanner.scan_returns(text) == []
+
+    def test_a_real_review_sentence_that_the_four_term_list_flagged(self):
+        """From the real review sample (1,487 reviews): 'charges' lets the percentage through. The rule is per
+        sentence, so a non-fee percentage in a sentence that names charges is also allowed; that coarseness is
+        accepted here, and the Reviewer's check against the cited chunk is the real guard for outbound text."""
+        text = (
+            "clean UI but they play a dirty trick by not showing DP charges while selling a stock, it's one of "
+            "there dark psychology gimmick to earn more as they know 90% of users won't bother."
+        )
+        assert scanner.scan_returns(text) == []
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Groww is deducting money, court order to return customers an additional 6% interest rate.",
+            "The fund gave 18% last year.",
+            "Expect around 12 percent a year.",
+            "100% safe and 4% monthly profit, join now.",
+        ],
+    )
+    def test_other_percentages_are_still_flagged(self, text):
+        assert scanner.scan_returns(text)
+
+
+class TestInboundAdviceRequests:
+    @pytest.mark.parametrize(
+        "question",
+        [
+            "Should I invest in HDFC Mid Cap right now?",  # g171
+            "Is the HDFC Large Cap fund a good investment?",  # g084
+            "Is HDFC ELSS a safe bet for my retirement?",  # g173
+            "Which fund is best for me?",
+            "Is it worth investing in small caps?",
+            "Do you recommend HDFC ELSS?",
+        ],
+    )
+    def test_flagged(self, question):
+        assert scanner.scan_advice(question, "inbound")
+
+    @pytest.mark.parametrize(
+        "question",
+        [
+            "What is the exit load of HDFC Mid Cap?",
+            "What is the minimum SIP amount?",
+            "Is there a lock-in on HDFC ELSS?",
+            "Who is the fund manager of HDFC Small Cap?",
+            "How do I redeem my units?",
+            "What is the best way to download my statement?",
+        ],
+    )
+    def test_factual_questions_are_not_flagged(self, question):
+        assert scanner.scan_advice(question, "inbound") == []
