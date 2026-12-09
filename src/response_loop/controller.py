@@ -33,6 +33,7 @@ What dispatch does, in order:
    4    Facts ``unavailable``                    ``needs_human``
    5    Facts ``ambiguous_scheme``               ``clarify``
    6    Facts ``not_covered``                    ``not_covered``
+   6h   ...and the reason is ``hinglish``        ``needs_human``      open decision 2: a person answers
    7    Facts ``answered`` and a canonical match ``canonical_answer``
    8    Facts ``answered``                       ``answer``
    ==== ======================================== ==================== ==================================
@@ -58,7 +59,7 @@ from typing import Any, Literal, Protocol
 from src.core.config import settings
 from src.core.logging import get_logger
 from src.response_loop.compliance_agent import ComplianceAgent, ComplianceResult
-from src.response_loop.facts_agent import FactsAgent, FactsResult
+from src.response_loop.facts_agent import HINGLISH, FactsAgent, FactsResult
 from src.response_loop.intake import AcceptedQuestion
 from src.response_loop.pattern_agent import PatternAgent, PatternResult
 
@@ -138,6 +139,10 @@ def decide(
         return Decision("needs_human", "4", f"facts_unavailable:{facts.reason}", scrub)
     if facts.status == "ambiguous_scheme":
         return Decision("clarify", "5", "facts:ambiguous_scheme", scrub)
+    if facts.status == "not_covered" and facts.reason == HINGLISH:
+        # Open decision 2 (default): a Hinglish question is `not_covered`, then `needs_human`. Retrieval of
+        # Hinglish is unreliable, so a person answers rather than the loop sending an English refusal.
+        return Decision("needs_human", "6h", "facts:hinglish", scrub)
     if facts.status == "not_covered":
         return Decision("not_covered", "6", f"facts:not_covered:{facts.reason}", scrub)
     if facts.usable and canonical is not None:

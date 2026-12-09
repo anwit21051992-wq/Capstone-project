@@ -138,6 +138,25 @@ def refuse(
     return Refusal(reason=reason, text=" ".join(parts), link=url)
 
 
+def redirect_to_factsheet(registry: SourceRegistry, scheme_id: str | None = None) -> Refusal:
+    """The ``performance_redirect`` reply (arch §8.4 rule 3): no figures, a link to the fund's own page.
+
+    The link is the named scheme's registry ``source_url`` (the factsheet the customer can read). When no
+    single active scheme is named it is the AMFI investor-education link, exactly as a ``performance`` refusal.
+    """
+    registry.reload_if_changed()
+    scheme = registry.get_scheme(scheme_id) if scheme_id else None
+    active = {s.scheme_id for s in registry.active_schemes()}
+    if (
+        scheme is None
+        or scheme.scheme_id not in active
+        or not registry.is_citation_allowed(scheme.source_url)
+    ):
+        return refuse("performance", registry)
+    text = f"{_REFUSAL_SENTENCE['performance']} For the fund's own published details, see {scheme.source_url}"
+    return Refusal(reason="performance", text=text, link=scheme.source_url)
+
+
 def validate_refusal(
     text: str,
     registry: SourceRegistry,

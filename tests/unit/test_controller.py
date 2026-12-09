@@ -459,3 +459,30 @@ class TestPrivacy:
             s["draft_type"] == "answer" and s["facts"] == "answered" and s["compliance"] == "clean"
         )
         assert s["priority"] == "P2" and isinstance(s["agent_ms"], dict)
+
+
+class TestHinglishRule:
+    """Open decision 2 (default): a Hinglish question is not_covered, then needs_human."""
+
+    def test_rule_6h_sends_it_to_a_person(self):
+        d = decide(CLEAN, FactsResult("not_covered", reason="hinglish"))
+        assert (d.rule, d.draft_type, d.reason) == ("6h", "needs_human", "facts:hinglish")
+
+    def test_other_not_covered_reasons_are_still_not_covered(self):
+        assert (
+            decide(CLEAN, FactsResult("not_covered", reason="below_threshold")).draft_type
+            == "not_covered"
+        )
+
+    def test_advice_still_beats_it(self):
+        assert (
+            decide(flagged("advice"), FactsResult("not_covered", reason="hinglish")).draft_type
+            == "refusal"
+        )
+
+    async def test_it_is_a_person_at_p2_at_least(self):
+        c, _ = controller(
+            facts=FactsResult("not_covered", reason="hinglish"), pat=pattern("one-off")
+        )
+        a = await c.dispatch(question("HDFC Small Cap ka fund manager kaun hai?"))
+        assert (a.draft_type, a.next_stage, a.priority) == ("needs_human", "needs_human", "P2")

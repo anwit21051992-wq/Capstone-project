@@ -210,3 +210,29 @@ class TestRegistryLinks:
         assert (
             refuse("advice", registry).link == "https://www.amfiindia.com/investor-corner/new-page"
         )
+
+
+class TestFactsheetRedirect:
+    """Task 3.7: arch §8.4 rule 3 points to the scheme's own registry page, no figures."""
+
+    def test_a_named_scheme_links_its_own_page(self):
+        from src.core.refusal import redirect_to_factsheet
+
+        reg = SourceRegistry(path=Path("config/source_registry.yaml"))
+        r = redirect_to_factsheet(reg, "hdfc-small-cap")
+        assert r.link == reg.get_scheme("hdfc-small-cap").source_url and r.text.count("http") == 1
+        assert "%" not in r.text and "factual information" in r.text and r.sentences <= 3
+        assert (
+            compliance_scanner.scan_returns(r.text) == []
+            and compliance_scanner.scan_advice(r.text, "outbound") == []
+        )
+
+    @pytest.mark.parametrize(
+        "scheme_id", [None, "", "no-such-scheme", "groww-pricing-stocks", "groww-help-cas"]
+    )
+    def test_no_single_active_scheme_falls_back_to_the_amfi_link(self, scheme_id):
+        from src.core.refusal import redirect_to_factsheet
+
+        reg = SourceRegistry(path=Path("config/source_registry.yaml"))
+        r = redirect_to_factsheet(reg, scheme_id)
+        assert r.link == reg.amfi_education_link() and r.reason == "performance"

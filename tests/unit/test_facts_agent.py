@@ -188,3 +188,26 @@ def test_the_result_is_immutable():
     r = FactsResult("not_covered")
     with pytest.raises(AttributeError):
         r.status = "answered"  # type: ignore[misc]
+
+
+class TestNamedSchemes:
+    """Task 3.7: the Composer links one scheme's page from the schemes the question named (arch §8.4 rule 3)."""
+
+    async def test_the_schemes_the_question_named_are_carried_for_every_status(self):
+        from types import SimpleNamespace
+
+        retrieval = SimpleNamespace(scheme_ids=("hdfc-small-cap",))
+        for answer in (
+            FactsAnswer("not_covered", reason="below_threshold", retrieval=retrieval),
+            FactsAnswer(
+                "answered", answer="x", citation=CITATION, source="llm", retrieval=retrieval
+            ),
+        ):
+            r = await agent(StubGenerator(answer)).run(
+                "What returns can I expect from HDFC Small Cap?"
+            )
+            assert r.scheme_ids == ("hdfc-small-cap",), r.status
+
+    async def test_no_retrieval_means_no_schemes(self):
+        r = await agent(StubGenerator(ANSWERED)).run("What is the exit load of HDFC Mid Cap?")
+        assert r.scheme_ids == ()

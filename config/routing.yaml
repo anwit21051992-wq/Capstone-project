@@ -1,0 +1,48 @@
+# Routing: which team a question goes to (architecture §8.4 "Routing note", plan task 3.7).
+#
+# Keyed by the taxonomy's `theme_id` (config/theme_taxonomy.yaml, version 2), with an optional per-subtopic
+# team where the real demand needs a more specific desk (brokerage, fraud and privacy, withdrawals, KYC). A
+# contract test fails if any taxonomy theme has no route here, or if a route names a theme or subtopic the
+# taxonomy does not have. `product_owner` is copied on a `rising` pattern (priority P1).
+#
+# Priority is NOT set here: it comes from the Pattern result (rising P1, recurring P2, one-off P3), and
+# `needs_human` is never below P2 (src/response_loop/controller.py).
+version: 1
+default:
+  team: "Support · General"
+  product_owner: "Product · Support Experience"
+
+themes:
+  fees_charges:
+    team: "Support · Fees"
+    product_owner: "Product · Pricing"
+    subtopics:
+      brokerage: "Support · Fees · Brokerage"
+      other_charges: "Support · Fees"
+  trading_investing:
+    team: "Support · Trading"
+    product_owner: "Product · Trading"
+  app_performance:
+    team: "Tech Support · App"
+    product_owner: "Product · App Platform"
+  support_trust:
+    team: "Support · Trust & Safety"
+    product_owner: "Product · Trust & Safety"
+    subtopics:
+      support: "Support · General"
+      fraud_privacy: "Trust & Safety · Fraud and Privacy"
+  account_money:
+    team: "Payments Ops"
+    product_owner: "Product · Payments"
+    subtopics:
+      kyc: "Onboarding · KYC"
+      sip_payments: "Payments Ops · SIP and Payments"
+      withdrawals: "Payments Ops · Withdrawals"
+      statements_tax: "Support · Statements and Tax"
+  # Catch-alls are not themes (never recurring), but a question can still land here and needs a desk.
+  other:
+    team: "Support · General"
+    product_owner: "Product · Support Experience"
+  generic_feedback:
+    team: "Support · General"
+    product_owner: "Product · Support Experience"

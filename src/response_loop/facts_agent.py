@@ -77,6 +77,8 @@ class FactsResult:
     fallback_reason: str | None = None  # why source == "extractive"
     search_terms: tuple[str, ...] = ()
     candidate_scheme_ids: tuple[str, ...] = ()
+    #: Schemes and products the question named (the Composer links one factsheet from it, arch §8.4 rule 3).
+    scheme_ids: tuple[str, ...] = ()
     unsupported_terms: tuple[str, ...] = ()
     tokens_used: int = 0
     elapsed_ms: int = 0
@@ -94,6 +96,7 @@ class FactsResult:
 
 
 def _from_answer(answer: FactsAnswer, elapsed_ms: int) -> FactsResult:
+    named = tuple(answer.retrieval.scheme_ids) if answer.retrieval is not None else ()
     if answer.status == "answered":
         citation = answer.citation
         if citation is None or not answer.answer:  # an answer without a citation is not an answer
@@ -107,6 +110,7 @@ def _from_answer(answer: FactsAnswer, elapsed_ms: int) -> FactsResult:
             source=answer.source,
             fallback_reason=answer.fallback_reason,
             search_terms=answer.search_terms,
+            scheme_ids=named,
             unsupported_terms=answer.unsupported_terms,
             tokens_used=answer.tokens_used,
             elapsed_ms=elapsed_ms,
@@ -116,6 +120,7 @@ def _from_answer(answer: FactsAnswer, elapsed_ms: int) -> FactsResult:
         reason=answer.reason,
         search_terms=answer.search_terms,
         candidate_scheme_ids=answer.candidate_scheme_ids,
+        scheme_ids=named,
         unsupported_terms=answer.unsupported_terms,
         tokens_used=answer.tokens_used,
         elapsed_ms=elapsed_ms,

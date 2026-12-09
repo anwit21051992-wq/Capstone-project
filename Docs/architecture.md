@@ -147,7 +147,7 @@ flowchart TD
 | **Facts Agent** | LLM + RAG | Retrieves from corpus. Returns answer + 1 citation, or "not covered" + search terms used. Retrieval-score threshold enforced. |
 | **Pattern Agent** | LLM + data lookup | Matches question to review themes. Returns classification: `recurring` / `rising` / `one-off`, with count and window. |
 | **Compliance Agent** | LLM classifier | Called twice: (1) inbound — flags advice requests, return/performance claims, residual PII; (2) outbound — scans composed draft before reviewer. |
-| **Composer** | LLM | Writes (a) reply draft ≤3 sentences with citation and last-checked date, (b) internal routing note with team, priority (from Pattern signal), and reason. When agents disagree, recommends escalation. |
+| **Composer** | LLM, checked by code (task 3.7) | One call words (a) the reply body, ≤3 sentences with citation and last-checked date, and (b) a one-line reason for the routing note. **Code keeps what the model must not touch:** the citation line, Facts' "not covered" note, the team (`config/routing.yaml`), the priority (from Pattern signal), the disagreement wording and the fixed refusal and redirect templates. The model's output is used only if it passes code checks (every figure of the fact and no other, no link, within the sentence cap, no advice or returns language, no PII); otherwise, and whenever the call cannot be made, the deterministic draft built from the same inputs is used. When agents disagree it states it and recommends escalation. |
 | **Reviewer** | Code + LLM | Checks for uncited claims, advice language, surviving PII. Any violation = hard fail → 1 rework round via controller. Second failure = flagged and unsendable. |
 | **Human Approval Gate** | UI component | Approve / edit / reject / refine. Each action logged. Refinement re-enters the controller (never an agent directly). |
 
@@ -774,6 +774,7 @@ After the three agents return (or time out), the Controller picks the draft type
 | 4 | Facts = `unavailable` (timeout or error) | `needs_human` | No customer-facing text generated; question goes to the human queue at ≥ P2 |
 | 5 | Facts = `ambiguous_scheme` (topic varies by scheme and none was named) | `clarify` | Asks which in-scope scheme the user means; contains no factual claim, so needs no citation |
 | 6 | Facts = `not_covered` | `not_covered` | States the topic isn't covered, names the search terms used; no general knowledge |
+| 6h | Facts = `not_covered` with reason `hinglish` | `needs_human` | Open decision 2 (default, tasks 3.2 and 3.7): Hinglish retrieval is unreliable, so no English reply is drafted and a person answers (priority ≥ P2) |
 | 7 | Facts = `answered` and a canonical explainer matched | `canonical_answer` | Reuses the explainer's wording and citations; shows the explainer ID |
 | 8 | Facts = `answered` | `answer` | ≤3 sentences, one citation, last-checked date |
 
@@ -831,19 +832,19 @@ Runs before dispatch, deterministically, with no LLM call:
 | Per-agent timeout (Facts, Pattern, Compliance) | 20 s |
 | Composer / Reviewer timeout | 30 s each |
 | End-to-end draft target | p95 ≤ 45 s |
-| LLM calls per question, no rework | ~6 (Facts, Pattern, Compliance-in, Composer, Compliance-out, Reviewer), plus 1 query embedding computed locally (not an API call) |
+| LLM calls per question, no rework | ~6 (Facts, Pattern, Compliance-in, Composer, Compliance-out, Reviewer), plus 1 query embedding computed locally (not an API call); Compliance-in and -out skip the model when code already flags the text, and -out when the draft is a fixed template |
 | LLM retry policy | 3 attempts, exponential backoff 2–30 s (as built in `src/core/llm.py`) |
 
 A timeout marks that agent `unavailable` for the round. The Controller does not retry a timed-out agent within the same round, and its overall budget prevents an indefinite wait (edge-cases 3.4, 3.5, 3.10).
 
-**LLM token budget (2026-12-06).** The chat model allows 8K tokens a minute and 200K a day, shared by every call including the weekly run. Measured: labelling costs about 67 tokens per review sent to the model (a normal week of about 730 reviews is about 25K tokens; the 10-week backfill about 250K, more than one day's cap); a Facts call about 390 tokens. At about 6 calls and roughly 2,500 to 3,000 tokens per question, plan on about 65 to 80 questions a day on top of a normal Monday run. **Measured per call once the agents were built (2026-12-09):** Facts about 360 to 390 tokens, Pattern about 520, Compliance-in about 640, Compliance-out about 560 (none of the last two when code already flags the text or the draft is a fixed template), against the 2,500 to 3,000 estimate; with the Composer and Reviewer still to be measured, the first four already come to about 2,100 tokens, so the 65 to 80 questions a day figure is probably high and is to be re-measured when the Controller is complete (task 3.8). The 8K tokens a minute limit is the one that binds: about 1,500 tokens for the three parallel calls means a few questions a minute. When a limit blocks a call each agent has a defined result instead of a hang:
+**LLM token budget (2026-12-06).** The chat model allows 8K tokens a minute and 200K a day, shared by every call including the weekly run. Measured: labelling costs about 67 tokens per review sent to the model (a normal week of about 730 reviews is about 25K tokens; the 10-week backfill about 250K, more than one day's cap); a Facts call about 390 tokens. At about 6 calls and roughly 2,500 to 3,000 tokens per question, plan on about 65 to 80 questions a day on top of a normal Monday run. **Measured per call once the agents were built (2026-12-09):** Facts about 360 to 390 tokens, Pattern about 520, Compliance-in about 640, Compliance-out about 560 (none of the last two when code already flags the text or the draft is a fixed template), Composer about 400 to 530, against the 2,500 to 3,000 estimate; with the Composer and Reviewer still to be measured, the first four already come to about 2,100 tokens, so the 65 to 80 questions a day figure is probably high and is to be re-measured when the Controller is complete (task 3.8). The 8K tokens a minute limit is the one that binds: about 1,500 tokens for the three parallel calls means a few questions a minute. When a limit blocks a call each agent has a defined result instead of a hang:
 
 | Agent | When its call cannot be made (budget, timeout or error) |
 |---|---|
 | Compliance-in | `unavailable` → `needs_human` (rule 4a): never `clean` |
 | Facts | The chunk's own text with the same citation (`source = extractive`), as built in task 1.8; other failures are `unavailable` → rule 4 |
 | Pattern | `unavailable`: the draft continues without a pattern, priority P3, and says so in the routing note |
-| Composer | The Facts chunk text as the reply, or `needs_human` when there is none |
+| Composer | The deterministic draft built from the same inputs (Facts' own sentence and citation, or the fixed template; `composer_source = template`, with the reason). The Composer is never the reason a question has no draft |
 | Reviewer | Code checks only; the draft is flagged `reviewer_unavailable` and still needs a human approval |
 
 A reply cut off by the token cap (`finish_reason = length`, which a reasoning model can reach before it writes anything) is a failure for every agent: it is never parsed or used. Per-agent output caps leave room for the model's reasoning.

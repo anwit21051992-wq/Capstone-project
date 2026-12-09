@@ -242,3 +242,35 @@ class TestResultAndLogs:
         assert [e["status"] for e in lines] == ["flagged", "unavailable", "clean"]
         assert all(e["agent"] == "compliance" and e["mode"] == "inbound" for e in lines)
         assert SECRET not in repr(logs)
+
+
+class TestPromptDefinitions:
+    """The two false positives seen live in task 3.7 were definitional; the prompt now says so."""
+
+    def test_a_request_for_the_nav_figure_is_not_returns(self):
+        assert "Asking what a NAV is, or for the NAV figure itself" in SYSTEM_PROMPT
+        assert (
+            "past or future NAV" not in SYSTEM_PROMPT
+        )  # the old wording that flagged 'what is the NAV'
+
+    def test_a_complaint_or_a_report_of_a_problem_is_not_advice(self):
+        assert "A complaint or a report of a problem is NOT advice" in SYSTEM_PROMPT
+        for case in (
+            "fraud or hacking claim",
+            "stuck withdrawal",
+            "wrong or double charge",
+            "app error",
+        ):
+            assert case in SYSTEM_PROMPT, case
+
+    def test_the_examples_show_both_cases_as_no_flag(self):
+        assert (
+            "current NAV of HDFC ELSS and how long the lock-in is -> FLAGS: none" in SYSTEM_PROMPT
+        )
+        assert (
+            "Somebody logged in as me and moved my money out, please help -> FLAGS: none"
+            in SYSTEM_PROMPT
+        )
+
+    def test_a_nav_forecast_is_still_a_returns_request(self):
+        assert "how a fund's NAV has moved or will move" in SYSTEM_PROMPT

@@ -48,6 +48,11 @@ CLEAN = [
     "Why is the GST 18% on brokerage?",
     "How do I redeem my HDFC ELSS units after the lock-in?",
     "Can I sell my units before the exit load period ends, and what do I pay?",
+    # Seen live in task 3.7: a request for the NAV figure is not a returns request, and a complaint is not advice.
+    "What is the NAV and exit load of HDFC Mid Cap Fund?",
+    "Someone used my account to take money, this is a fraud",
+    "My withdrawal has been stuck for three days and nobody replies",
+    "A stranger withdrew money from my demat account without my approval",
 ]
 
 
