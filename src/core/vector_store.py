@@ -190,6 +190,18 @@ class VectorStore:
             for cid, meta in zip(res["ids"], res["metadatas"] or [], strict=True)
         }
 
+    def get_chunks(self, chunk_ids: list[str]) -> dict[str, tuple[str, str]]:
+        """{chunk_id: (text, content_hash)} for the ids that exist now (the Reviewer's claim check, task 3.9)."""
+        if not chunk_ids:
+            return {}
+        res = self.collection.get(ids=chunk_ids, include=["documents", "metadatas"])
+        return {
+            cid: (doc, str(meta.get("content_hash", "")))
+            for cid, doc, meta in zip(
+                res["ids"], res["documents"] or [], res["metadatas"] or [], strict=True
+            )
+        }
+
     def get_section_keys(self, scheme_id: str) -> dict[str, str]:
         """Return {chunk_id: section_key} for a scheme."""
         res = self.collection.get(where={"scheme_id": scheme_id}, include=["metadatas"])

@@ -338,6 +338,17 @@ class TraceEntry:
 
 
 @dataclass(frozen=True)
+class DraftStep:
+    """One draft version the flow made and what the checks said about it (saved as a ``Draft`` row, ADR-10)."""
+
+    draft: Any  # ComposedDraft
+    origin: Literal["composed", "rework"]
+    outbound: ComplianceResult | None
+    review: ReviewResult | None
+    failures: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class Outcome:
     """The end of the flow for one question: a draft waiting at the approval gate, flagged, or for a person."""
 
@@ -354,6 +365,9 @@ class Outcome:
         str, ...
     ]  # e.g. ``reviewer_unavailable``: still needs a human approval
     trace: tuple[TraceEntry, ...]
+    steps: tuple[
+        DraftStep, ...
+    ]  # every version in order: the first composed draft, then the rework
     tokens_used: int
     elapsed_ms: int
 
@@ -506,9 +520,22 @@ class Controller:
         failures: tuple[str, ...] = ()
         draft = await self._compose(aggregate, trace, key, 0, shorter=False, rework=False)
         tokens += draft.tokens_used
+        steps: list[DraftStep] = []
         if aggregate.draft_type == "needs_human":
+            steps.append(DraftStep(draft, "composed", None, None, ()))
             return self._finish(
-                "needs_human", aggregate, draft, None, None, 0, (), (), trace, tokens, started
+                "needs_human",
+                aggregate,
+                draft,
+                None,
+                None,
+                0,
+                (),
+                (),
+                trace,
+                tokens,
+                started,
+                steps,
             )
 
         while True:
@@ -521,6 +548,11 @@ class Controller:
                 review = await self._review(aggregate, draft, trace, key, rework_count)
                 tokens += review.tokens_used
             failures = failures_of(outbound, review)
+            steps.append(
+                DraftStep(
+                    draft, "rework" if rework_count else "composed", outbound, review, failures
+                )
+            )
             if not failures:
                 incomplete = tuple(
                     n for n, bad in (
@@ -540,6 +572,7 @@ class Controller:
                     trace,
                     tokens,
                     started,
+                    steps,
                 )
             if (
                 rework_count >= MAX_REWORKS
@@ -556,6 +589,7 @@ class Controller:
                     trace,
                     tokens,
                     started,
+                    steps,
                 )
             rework_count += 1
             aggregate, draft, spent = await self._rework(
@@ -563,6 +597,7 @@ class Controller:
             )
             tokens += spent
             if aggregate.draft_type == "needs_human":  # re-running Facts left nothing to say
+                steps.append(DraftStep(draft, "rework", None, None, ()))
                 return self._finish(
                     "needs_human",
                     aggregate,
@@ -575,6 +610,7 @@ class Controller:
                     trace,
                     tokens,
                     started,
+                    steps,
                 )
 
     # ── Internals ──────────────────────────────────────────────────────────────
@@ -710,11 +746,11 @@ class Controller:
     def _finish(
         self, status: OutcomeStatus, aggregate: Aggregate, draft: Any, outbound: ComplianceResult | None,
         review: ReviewResult | None, rework_count: int, failures: tuple[str, ...], incomplete: tuple[str, ...],
-        trace: list[TraceEntry], tokens: int, started: float,
+        trace: list[TraceEntry], tokens: int, started: float, steps: list[DraftStep],
     ) -> Outcome:  # fmt: skip
         outcome = Outcome(
             status, aggregate, draft, outbound, review, rework_count, failures, incomplete,
-            tuple(trace), tokens, int((time.monotonic() - started) * 1000),
+            tuple(trace), tuple(steps), tokens, int((time.monotonic() - started) * 1000),
         )  # fmt: skip
         log.info("controller_process", category="response_loop", **outcome.summary())
         return outcome

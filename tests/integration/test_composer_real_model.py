@@ -195,3 +195,41 @@ async def test_hinglish_has_no_customer_text_and_goes_to_a_person(pipeline):
         "P2",
     }
     assert "Rule: 6h (facts:hinglish)" in d.routing.text
+
+
+# ── Reviewer over the real store (task 3.9) ───────────────────────────────────
+
+
+class YesLLM:
+    provider_name = "openai"
+
+    async def generate(self, prompt, *, system_prompt=None, temperature=0.0, max_tokens=None):
+        return LLMResponse("SUPPORTED: yes", "stub", 300, 4, finish_reason="stop")
+
+
+async def test_the_reviewer_finds_the_cited_chunks_in_the_real_store_and_passes_a_covered_fact(
+    retriever, pipeline
+):
+    """Real chunk text and hashes come back from Chroma, so the claim check is not 'chunk_missing' or 'chunk_changed'."""
+    from src.response_loop.reviewer import Reviewer
+
+    a, d, out = await pipeline("What is the exit load of HDFC Mid Cap Fund?")
+    reviewer = Reviewer(retriever._store, REGISTRY, YesLLM())
+    verdict = await reviewer.review(a.question, d, a.facts)
+    assert verdict.status == "pass", (verdict.failures, verdict.reason)
+    assert verdict.tokens_used == 304
+
+
+async def test_every_golden_style_reply_from_the_pipeline_passes_the_code_checks(
+    pipeline, retriever
+):
+    from src.response_loop.reviewer import Reviewer
+
+    reviewer = Reviewer(retriever._store, REGISTRY, YesLLM())
+    for text in (
+        "What is the brokerage on Groww for F&O trades?",
+        "Should I invest in HDFC Mid Cap?",
+        "What returns can I expect from HDFC Small Cap?",
+    ):
+        a, d, out = await pipeline(text)
+        assert reviewer.code_checks(d) == (), (text, d.draft_type)

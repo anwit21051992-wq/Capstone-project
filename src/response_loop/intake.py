@@ -160,7 +160,9 @@ class QuestionIntake:
             raise IntakeRejected("no_content")
         return text, total, tuple(types)
 
-    async def accept(self, session: AsyncSession, raw: object) -> AcceptedQuestion:
+    async def accept(
+        self, session: AsyncSession, raw: object, *, session_id: str | None = None
+    ) -> AcceptedQuestion:
         """
         Run the entry checks, redact, and commit the redacted question **before** returning it for
         dispatch. Raises ``IntakeRejected``; a rejected question leaves nothing behind.
@@ -174,7 +176,12 @@ class QuestionIntake:
             )
             raise
 
-        question = Question(text_redacted=text, pii_redaction_count=count, status="pending")
+        question = Question(
+            text_redacted=text,
+            pii_redaction_count=count,
+            status="pending",
+            session_id=session_id,
+        )
         session.add(question)
         await session.flush()
         question_id = (

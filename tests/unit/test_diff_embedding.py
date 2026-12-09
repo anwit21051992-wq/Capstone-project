@@ -216,3 +216,11 @@ class TestSyncScheme:
         assert rows["exit_load"].fetched_on == DAY2
         assert rows["expense_ratio"].text_preview == "Expense ratio 0.85%"
         assert rows["expense_ratio"].as_of is None
+
+
+def test_get_chunks_returns_text_and_hash_for_existing_ids_only():
+    store = VectorStore.in_memory("t_get_chunks")
+    c = Chunk("c1", "s1", "https://groww.in/x", "scheme_page", date(2026, 12, 1), "h1", "some text")
+    store.upsert([c], [[0.1] * 768])
+    assert store.get_chunks(["c1", "nope"]) == {"c1": ("some text", "h1")}
+    assert store.get_chunks([]) == {}

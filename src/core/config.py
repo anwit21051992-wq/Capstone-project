@@ -82,6 +82,9 @@ class Settings(BaseSettings):
     composer_max_completion_tokens: int = Field(
         default=600, ge=100, le=2000
     )  # room for the model's reasoning
+    # Reviewer (task 3.9): one claim-support call; arch §8.8 gives it 30 s. Room for the model's reasoning.
+    reviewer_timeout_seconds: float = Field(default=30.0, gt=0)
+    reviewer_max_completion_tokens: int = Field(default=400, ge=50, le=2000)
     controller_dispatch_budget_seconds: float = Field(default=30.0, gt=0)
     # One short line, but a reasoning model spends tokens first; a cut-off reply is never parsed.
     compliance_max_completion_tokens: int = Field(default=400, ge=50, le=2000)
