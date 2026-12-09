@@ -46,6 +46,13 @@ What dispatch does, in order:
    closes the question is a **disagreement** (arch §8.3): the Controller flags it and the Composer words it.
 
 Only counts, statuses and timings are logged; never the question, the reply or a flagged span.
+
+Task 3.8 adds ``process()``: the whole flow from an accepted question to a draft that is ready for the human
+approval gate (arch §6, §8.7). After ``dispatch`` it composes, scans the reply (Compliance-out), reviews it
+(the ``Reviewer`` seam; the module is task 3.9) and, on a hard fail, reworks **once** per draft lineage; a second
+hard fail is ``flagged`` (unsendable). Every step is recorded in a PII-free agent trace (persisted in task 3.14).
+The Composer is injected as an object with ``compose`` and ``compose_template`` (this module cannot import it:
+the Composer imports ``Aggregate`` from here).
 """
 
 from __future__ import annotations
@@ -53,10 +60,11 @@ from __future__ import annotations
 import asyncio
 import time
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Literal, Protocol
 
 from src.core.config import settings
+from src.core.hashing import input_hash
 from src.core.logging import get_logger
 from src.response_loop.compliance_agent import ComplianceAgent, ComplianceResult
 from src.response_loop.facts_agent import HINGLISH, FactsAgent, FactsResult
@@ -223,15 +231,23 @@ class Aggregate:
 
 # ── Stage table (the one place that says what may follow what) ────────────────
 
-#: Stages the Controller moves through. Tasks 3.8, 3.10 and 3.11 add the stages after ``compose``.
+#: Stages the Controller moves through (arch §6). ``rework`` runs at most once per draft lineage (edge-case 3.15);
+#: ``refine`` (task 3.11) re-enters at ``compose`` and is capped at 5 rounds.
 TRANSITIONS: dict[str, tuple[str, ...]] = {
     "intake": ("dispatch",),
     "dispatch": ("aggregate",),
     "aggregate": ("compose", "needs_human"),
-    "compose": (),  # task 3.7 / 3.8 continue from here
+    "compose": ("compliance_out", "needs_human"),
+    "compliance_out": ("review", "rework", "flagged"),
+    "review": ("ready", "rework", "flagged"),
+    "rework": ("compliance_out",),
+    "ready": (),  # terminal: waits at the human approval gate (task 3.15)
+    "flagged": (),  # terminal: failed twice; unsendable, shown in the queue with its status
     "needs_human": (),  # terminal: no customer-facing text; the question goes to the human queue
 }
 START = "intake"
+MAX_REWORKS = 1  # per draft lineage, whichever component fails second (arch §6, edge-case 3.15)
+MAX_REFINEMENTS = 5  # per question; the 6th request is refused (edge-case 3.17)
 
 
 def next_stage(draft_type: str) -> str:
@@ -257,6 +273,136 @@ def render_mermaid() -> str:
     return "\n".join(lines)
 
 
+# ── Post-compose types (task 3.8) ─────────────────────────────────────────────
+
+#: Compliance-out flag → the Reviewer's failure type (arch §8.7).
+FAILURE_FOR_FLAG: dict[str, str] = {
+    "advice": "advice_language",
+    "returns": "return_figure",
+    "pii": "pii",
+    "uncited": "uncited_claim",
+    "bad_citation": "bad_citation",
+}
+#: Failure type → what the single rework does (arch §8.7). The Reviewer (3.9) adds ``over_cap``; 3.10 refines.
+REWORK_ACTION: dict[str, str] = {
+    "uncited_claim": "rerun_facts_then_compose",
+    "advice_language": "recompose",
+    "return_figure": "recompose",
+    "pii": "scrub_then_recompose",
+    "over_cap": "recompose_shorter",
+    "bad_citation": "recompose_facts_urls_only",
+}
+OutcomeStatus = Literal["ready", "flagged", "needs_human"]
+
+
+@dataclass(frozen=True)
+class ReviewResult:
+    """The Reviewer's verdict (task 3.9). ``unavailable`` leaves code checks only and still needs a human."""
+
+    status: Literal["pass", "fail", "unavailable"]
+    failures: tuple[str, ...] = ()  # failure types, e.g. ``uncited_claim``
+    reason: str | None = None
+    tokens_used: int = 0
+
+
+class Reviewer(Protocol):
+    async def review(self, question: str, draft: Any, facts: FactsResult) -> ReviewResult: ...
+
+
+class NoReviewer:
+    """Placeholder until task 3.9: the draft goes on with code checks only, flagged ``reviewer_unavailable``."""
+
+    async def review(self, question: str, draft: Any, facts: FactsResult) -> ReviewResult:
+        return ReviewResult("unavailable", reason="reviewer_not_built")
+
+
+class Composing(Protocol):
+    async def compose(self, aggregate: Aggregate, *, shorter: bool = False) -> Any: ...
+
+    def compose_template(
+        self, aggregate: Aggregate, *, shorter: bool = False, log_it: bool = True
+    ) -> Any: ...
+
+
+@dataclass(frozen=True)
+class TraceEntry:
+    """One agent call, PII-free (arch §13, task 3.14 persists it): a keyed hash of the input, never the text."""
+
+    agent: str
+    input_hash: str
+    status: Literal["ok", "timeout", "error", "unavailable"]
+    round: int  # 0 first pass, 1 the rework
+    latency_ms: int
+    prompt_version: str | None = None
+    detail: str | None = None
+
+
+@dataclass(frozen=True)
+class Outcome:
+    """The end of the flow for one question: a draft waiting at the approval gate, flagged, or for a person."""
+
+    status: OutcomeStatus
+    aggregate: Aggregate
+    draft: Any  # ComposedDraft
+    outbound: ComplianceResult | None
+    review: ReviewResult | None
+    rework_count: int
+    failures: tuple[
+        str, ...
+    ]  # failure types that ended or triggered the flow ([] when it passed first time)
+    incomplete_checks: tuple[
+        str, ...
+    ]  # e.g. ``reviewer_unavailable``: still needs a human approval
+    trace: tuple[TraceEntry, ...]
+    tokens_used: int
+    elapsed_ms: int
+
+    @property
+    def sendable(self) -> bool:
+        """May reach the approval gate. A flagged draft cannot; it is shown in the queue with its status."""
+        return self.status == "ready"
+
+    def summary(self) -> dict[str, Any]:
+        return {
+            "question_id": self.aggregate.question_id,
+            "status": self.status,
+            "draft_type": self.aggregate.draft_type,
+            "rework_count": self.rework_count,
+            "failures": list(self.failures),
+            "incomplete_checks": list(self.incomplete_checks),
+            "tokens": self.tokens_used,
+            "elapsed_ms": self.elapsed_ms,
+            "trace": [e.agent + ":" + e.status for e in self.trace],
+        }
+
+
+def refinement_allowed(round_number: int) -> bool:
+    """Refinement round numbers start at 1; the 6th is refused (edge-case 3.17). Used by task 3.11."""
+    return 1 <= round_number <= MAX_REFINEMENTS
+
+
+def failures_of(outbound: ComplianceResult | None, review: ReviewResult | None) -> tuple[str, ...]:
+    """Hard-fail types from the outbound scan and the Reviewer, in that order, without repeats."""
+    found: list[str] = []
+    if outbound is not None and outbound.flagged:
+        found += [FAILURE_FOR_FLAG.get(f, f) for f in outbound.flags]
+    if review is not None and review.status == "fail":
+        found += list(review.failures) or ["review_failed"]
+    return tuple(dict.fromkeys(found))
+
+
+def _trace_status(result: Any) -> Literal["ok", "timeout", "error", "unavailable"]:
+    status = getattr(result, "status", None) or getattr(result, "classification", None)
+    if status != "unavailable":
+        return "ok"
+    reason = str(getattr(result, "reason", "") or "")
+    if reason.startswith(TIMEOUT):
+        return "timeout"
+    if reason.startswith(ERROR):
+        return "error"
+    return "unavailable"
+
+
 # ── Dispatch ──────────────────────────────────────────────────────────────────
 
 
@@ -268,6 +414,8 @@ class Controller:
         compliance: ComplianceAgent,
         *,
         canonical: CanonicalLookup | None = None,
+        composer: Composing | None = None,
+        reviewer: Reviewer | None = None,
         agent_timeout_seconds: float | None = None,
         dispatch_budget_seconds: float | None = None,
     ) -> None:
@@ -275,6 +423,8 @@ class Controller:
         self._pattern = pattern
         self._compliance = compliance
         self._canonical = canonical or NoCanonical()
+        self._composer = composer
+        self._reviewer = reviewer or NoReviewer()
         self._agent_timeout = agent_timeout_seconds or settings.controller_agent_timeout_seconds
         self._budget = dispatch_budget_seconds or settings.controller_dispatch_budget_seconds
 
@@ -320,7 +470,254 @@ class Controller:
         log.info("controller_dispatch", category="response_loop", **aggregate.summary())
         return aggregate
 
+    async def process(self, question: AcceptedQuestion) -> Outcome:
+        """The whole flow for one question (arch §6): dispatch, compose, Compliance-out, Reviewer, one rework.
+
+        Never raises (cancellation excepted). A hard fail (an outbound flag or a Reviewer failure) reworks the
+        draft once; a second hard fail is ``flagged`` and unsendable, whichever component fails second. An
+        unavailable Compliance-out or Reviewer is not a hard fail (a rework cannot fix a budget) and is never
+        ``clean``: the draft goes on with ``incomplete_checks`` and still needs a human approval.
+        """
+        if self._composer is None:
+            raise RuntimeError("Controller.process needs a composer")
+        started = time.monotonic()
+        text = question.text
+        key = input_hash(text)
+        trace: list[TraceEntry] = []
+        aggregate = await self.dispatch(question)
+        for name, result, version in (
+            ("facts", aggregate.facts, None),
+            ("pattern", aggregate.pattern, None),
+            ("compliance_in", aggregate.compliance, "compliance_in.v1"),
+        ):
+            trace.append(
+                TraceEntry(
+                    name,
+                    key,
+                    _trace_status(result),
+                    0,
+                    aggregate.agent_ms.get(name.split("_")[0], 0),
+                    version,
+                    getattr(result, "reason", None),
+                )  # fmt: skip
+            )
+        tokens = aggregate.tokens_used
+        rework_count = 0
+        failures: tuple[str, ...] = ()
+        draft = await self._compose(aggregate, trace, key, 0, shorter=False, rework=False)
+        tokens += draft.tokens_used
+        if aggregate.draft_type == "needs_human":
+            return self._finish(
+                "needs_human", aggregate, draft, None, None, 0, (), (), trace, tokens, started
+            )
+
+        while True:
+            outbound = await self._scan_out(draft, trace, key, rework_count)
+            tokens += outbound.tokens_used
+            review = None
+            if (
+                not outbound.flagged
+            ):  # a code or model flag is already a hard fail: no Reviewer call is spent
+                review = await self._review(aggregate, draft, trace, key, rework_count)
+                tokens += review.tokens_used
+            failures = failures_of(outbound, review)
+            if not failures:
+                incomplete = tuple(
+                    n for n, bad in (
+                        ("compliance_out_unavailable", outbound.status == "unavailable"),
+                        ("reviewer_unavailable", review is not None and review.status == "unavailable"),
+                    ) if bad
+                )  # fmt: skip
+                return self._finish(
+                    "ready",
+                    aggregate,
+                    draft,
+                    outbound,
+                    review,
+                    rework_count,
+                    (),
+                    incomplete,
+                    trace,
+                    tokens,
+                    started,
+                )
+            if (
+                rework_count >= MAX_REWORKS
+            ):  # the second hard fail: flagged, unsendable (edge-case 3.15)
+                return self._finish(
+                    "flagged",
+                    aggregate,
+                    draft,
+                    outbound,
+                    review,
+                    rework_count,
+                    failures,
+                    (),
+                    trace,
+                    tokens,
+                    started,
+                )
+            rework_count += 1
+            aggregate, draft, spent = await self._rework(
+                aggregate, failures, trace, key, rework_count
+            )
+            tokens += spent
+            if aggregate.draft_type == "needs_human":  # re-running Facts left nothing to say
+                return self._finish(
+                    "needs_human",
+                    aggregate,
+                    draft,
+                    outbound,
+                    review,
+                    rework_count,
+                    failures,
+                    (),
+                    trace,
+                    tokens,
+                    started,
+                )
+
     # ── Internals ──────────────────────────────────────────────────────────────
+
+    async def _compose(
+        self,
+        aggregate: Aggregate,
+        trace: list[TraceEntry],
+        key: str,
+        round_: int,
+        *,
+        shorter: bool,
+        rework: bool,
+    ) -> Any:
+        assert self._composer is not None
+        t0 = time.monotonic()
+        try:
+            if (
+                rework
+            ):  # the deterministic draft: re-asking the model with the same facts changes nothing
+                draft = self._composer.compose_template(aggregate, shorter=shorter)
+            else:
+                draft = await self._composer.compose(aggregate, shorter=shorter)
+            status, detail = "ok", getattr(draft, "fallback_reason", None)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - the Composer never raises, but the Controller does not rely on it
+            log.warning("composer_raised", category="response_loop", error=type(exc).__name__)
+            draft = self._composer.compose_template(aggregate, shorter=shorter, log_it=False)
+            status, detail = "error", type(exc).__name__
+        trace.append(
+            TraceEntry(
+                "composer", key, status, round_, int((time.monotonic() - t0) * 1000),  # type: ignore[arg-type]
+                "composer.v1" if getattr(draft, "composer_source", "template") == "model" else None, detail,
+            )
+        )  # fmt: skip
+        return draft
+
+    async def _scan_out(
+        self, draft: Any, trace: list[TraceEntry], key: str, round_: int
+    ) -> ComplianceResult:
+        t0 = time.monotonic()
+        try:
+            result = await asyncio.wait_for(
+                self._compliance.scan_outbound(draft.outbound()), self._agent_timeout
+            )
+        except TimeoutError:
+            result = ComplianceResult("unavailable", reason=TIMEOUT, mode="outbound")
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            log.warning(
+                "agent_raised",
+                category="response_loop",
+                agent="compliance_out",
+                error=type(exc).__name__,
+            )
+            result = ComplianceResult(
+                "unavailable", reason=f"{ERROR}:{type(exc).__name__}", mode="outbound"
+            )
+        trace.append(
+            TraceEntry(
+                "compliance_out", key, _trace_status(result), round_, int((time.monotonic() - t0) * 1000),
+                "compliance_out.v1", ",".join(result.flags) or result.reason,
+            )
+        )  # fmt: skip
+        return result
+
+    async def _review(
+        self, aggregate: Aggregate, draft: Any, trace: list[TraceEntry], key: str, round_: int
+    ) -> ReviewResult:
+        t0 = time.monotonic()
+        try:
+            result = await asyncio.wait_for(
+                self._reviewer.review(aggregate.question, draft, aggregate.facts),
+                self._agent_timeout,
+            )
+        except TimeoutError:
+            result = ReviewResult("unavailable", reason=TIMEOUT)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            log.warning(
+                "agent_raised", category="response_loop", agent="reviewer", error=type(exc).__name__
+            )
+            result = ReviewResult("unavailable", reason=f"{ERROR}:{type(exc).__name__}")
+        trace.append(
+            TraceEntry(
+                "reviewer", key, _trace_status(result), round_, int((time.monotonic() - t0) * 1000),
+                None, ",".join(result.failures) or result.reason,
+            )
+        )  # fmt: skip
+        return result
+
+    async def _rework(
+        self,
+        aggregate: Aggregate,
+        failures: tuple[str, ...],
+        trace: list[TraceEntry],
+        key: str,
+        round_: int,
+    ) -> tuple[Aggregate, Any, int]:
+        """The one rework (arch §8.7): the first failure's action. Returns the aggregate, new draft and tokens."""
+        action = REWORK_ACTION.get(failures[0], "recompose")
+        spent = 0
+        if action == "rerun_facts_then_compose":
+            t0 = time.monotonic()
+            facts, _ = await self._guarded(
+                "facts", lambda: self._facts.run(aggregate.question), _facts_unavailable
+            )
+            decision = decide(aggregate.compliance, facts, aggregate.canonical)
+            priority, why = priority_for(aggregate.pattern, decision.draft_type)
+            aggregate = replace(
+                aggregate, facts=facts, decision=decision, priority=priority, priority_reason=why
+            )
+            spent += facts.tokens_used
+            trace.append(
+                TraceEntry(
+                    "facts",
+                    key,
+                    _trace_status(facts),
+                    round_,
+                    int((time.monotonic() - t0) * 1000),
+                    None,
+                    "rework",
+                )
+            )
+        draft = await self._compose(
+            aggregate, trace, key, round_, shorter=action == "recompose_shorter", rework=True
+        )
+        return aggregate, draft, spent
+
+    def _finish(
+        self, status: OutcomeStatus, aggregate: Aggregate, draft: Any, outbound: ComplianceResult | None,
+        review: ReviewResult | None, rework_count: int, failures: tuple[str, ...], incomplete: tuple[str, ...],
+        trace: list[TraceEntry], tokens: int, started: float,
+    ) -> Outcome:  # fmt: skip
+        outcome = Outcome(
+            status, aggregate, draft, outbound, review, rework_count, failures, incomplete,
+            tuple(trace), tokens, int((time.monotonic() - started) * 1000),
+        )  # fmt: skip
+        log.info("controller_process", category="response_loop", **outcome.summary())
+        return outcome
 
     async def _find_canonical(self, text: str) -> CanonicalMatch | None:
         try:

@@ -89,9 +89,10 @@ async def test_an_uncovered_question_is_not_covered(controller):
     assert (a.draft_type, a.decision.rule) == ("not_covered", "6")
 
 
-async def test_hinglish_is_not_covered_by_definition(controller):
+async def test_hinglish_goes_to_a_person_by_rule_6h(controller):
     a = await dispatch(controller, "HDFC Small Cap ka fund manager kaun hai?")
-    assert a.draft_type == "not_covered" and a.facts.reason == "hinglish"
+    assert (a.draft_type, a.decision.rule) == ("needs_human", "6h")
+    assert a.facts.reason == "hinglish"
 
 
 async def test_the_whole_advice_group_of_the_golden_set_is_refused_or_not_answered(controller):
