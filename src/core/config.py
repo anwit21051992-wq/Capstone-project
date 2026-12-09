@@ -75,6 +75,9 @@ class Settings(BaseSettings):
         default=20.0, gt=0
     )  # arch §8.8 per-agent timeout (task 3.3)
     compliance_timeout_seconds: float = Field(default=20.0, gt=0)  # arch §8.8 (task 3.4)
+    # Controller (task 3.6): a backstop above each agent's own 20 s timeout, and a bound on the three together.
+    controller_agent_timeout_seconds: float = Field(default=25.0, gt=0)
+    controller_dispatch_budget_seconds: float = Field(default=30.0, gt=0)
     # One short line, but a reasoning model spends tokens first; a cut-off reply is never parsed.
     compliance_max_completion_tokens: int = Field(default=400, ge=50, le=2000)
 
