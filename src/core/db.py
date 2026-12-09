@@ -383,7 +383,7 @@ class Draft(Base):
     approval_status: Mapped[str] = mapped_column(String(32), default="pending")
     # approval_status: pending | approved | edited | rejected
     approved_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
-    approved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    approved_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     question_obj: Mapped[Question] = relationship("Question", back_populates="drafts")

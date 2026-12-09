@@ -83,7 +83,7 @@ def parse_verdict(text: str | None) -> bool | None:
 class Reviewer:
     def __init__(
         self,
-        chunks: ChunkSource,
+        chunks: ChunkSource | None = None,
         registry: SourceRegistry | None = None,
         llm: LLMClient | None = None,
         *,
@@ -179,6 +179,8 @@ class Reviewer:
         return not urls  # clarify, not_covered and needs_human carry no link
 
     async def _claim_check(self, question: str, draft: Any) -> ReviewResult:
+        if self._chunks is None:  # code checks only (the approval gate, task 3.15)
+            return ReviewResult("unavailable", reason="no_chunk_source")
         snapshot = draft.snapshot or {}
         wanted = {c["chunk_id"]: c["content_hash"] for c in snapshot.get("chunks", [])}
         if not wanted:
