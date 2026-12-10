@@ -1,8 +1,8 @@
 """
 api.py — the HTTP surface for operator actions (plan task 2.18, arch §10.4).
 
-Today it holds one endpoint, ``POST /api/pulses/{id}/republish``, plus ``GET /healthz``. The rest of the API
-(questions, drafts, runs, views) arrives with Phase 3 to 5.
+Today it holds ``POST /api/pulses/{id}/republish``, ``GET /healthz`` and the response-loop endpoints of
+``response_api.py`` (task 3.16); the rest (runs, views) arrives with Phase 4 and 5.
 
     app = create_app()                       # uvicorn src.interface.api:app
     POST /api/pulses/<id>/republish          Authorization: Bearer <API_TOKEN>
@@ -37,6 +37,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from src.core.config import settings
 from src.core.logging import get_logger
 from src.core.runs import PipelineBusy
+from src.interface.response_api import register_response_routes
+from src.response_loop.approval import ApprovalGate
+from src.response_loop.runtime import QuestionProcessor, build_default_processor
 from src.weekly_loop.republish import (
     DocsUncertain,
     NotRepublishable,
@@ -60,6 +63,8 @@ def create_app(
     session_factory: async_sessionmaker[AsyncSession] | None = None,
     republisher: Republisher | None = None,
     token: str | None = None,
+    processor: QuestionProcessor | None = None,
+    gate: ApprovalGate | None = None,
 ) -> FastAPI:
     """Build the app. Arguments are for tests; the defaults read the real database and settings."""
     app = FastAPI(title="Groww pulse operator API", docs_url=None, redoc_url=None)
@@ -121,6 +126,19 @@ def create_app(
         )
         return JSONResponse(result.summary())
 
+    built: dict[str, QuestionProcessor] = {}
+
+    def get_processor() -> QuestionProcessor:
+        """The injected processor, or the real stack built on first use (it loads the embedding model)."""
+        if processor is not None:
+            return processor
+        if "p" not in built:
+            built["p"] = build_default_processor(sessions())
+        return built["p"]
+
+    register_response_routes(
+        app, lambda: sessions()(), require_operator, get_processor, gate
+    )  # task 3.16
     return app
 
 

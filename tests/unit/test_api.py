@@ -182,6 +182,17 @@ class TestHealth:
     async def test_only_the_documented_routes_exist(self, db_session):
         app = create_app(session_factory=async_sessionmaker(db_session.bind), token=TOKEN)
         paths = {r.path for r in app.routes if r.path.startswith(("/api", "/healthz"))}
-        assert paths == {"/healthz", "/api/pulses/{pulse_id}/republish"}
+        assert paths == {
+            "/healthz",
+            "/api/pulses/{pulse_id}/republish",
+            "/api/questions",
+            "/api/questions/{question_id}",
+            "/api/queue",
+            "/api/drafts/{draft_id}",
+            "/api/drafts/{draft_id}/approve",
+            "/api/drafts/{draft_id}/edit",
+            "/api/drafts/{draft_id}/reject",
+            "/api/drafts/{draft_id}/refine",
+        }
         assert app.docs_url is None  # no interactive docs page on an operator API
         assert (await db_session.execute(select(Pulse))).first() is None

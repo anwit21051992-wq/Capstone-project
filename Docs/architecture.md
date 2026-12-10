@@ -980,7 +980,7 @@ Capstone-grade implementation: users defined in config with hashed passwords (or
 | `GET /api/explainers`, `POST /api/explainers/{id}/retire` | Canonical explainers | Retire requires `admin` |
 | `GET /healthz` | Liveness + vector store and DB heartbeat | Unauthenticated |
 
-Every `POST` that starts work or changes state accepts an `Idempotency-Key` header (edge-case C.2).
+Every `POST` that starts work or changes state accepts an `Idempotency-Key` header (edge-case C.2). **Built in task 3.16:** `POST /api/questions` (`202`, processing in the background), `GET /api/questions/{id}`, `GET /api/queue`, `GET /api/drafts/{id}` (without the agent trace until task 3.14) and the four draft actions, behind the bearer-token stopgap; the `Idempotency-Key` is stored in `idempotency_key` and a retry replays the first response.
 
 ---
 

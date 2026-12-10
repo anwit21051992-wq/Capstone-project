@@ -412,6 +412,26 @@ class ActionLog(Base):
     acted_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
 
+class IdempotencyKey(Base):
+    """A state-changing request already seen, so a retry replays its answer instead of acting twice (edge-case C.2).
+
+    ``scope`` is who and what (``<actor> <METHOD> <path>``), so one key cannot collide across endpoints or users.
+    ``request_hash`` is the hash of the body: the same key with a different body is refused, not replayed.
+    """
+
+    __tablename__ = "idempotency_key"
+    __table_args__ = (UniqueConstraint("scope", "key"),)
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_uuid)
+    scope: Mapped[str] = mapped_column(String(256))
+    key: Mapped[str] = mapped_column(String(128))
+    request_hash: Mapped[str] = mapped_column(String(64))
+    state: Mapped[str] = mapped_column(String(16), default="started")  # started | done
+    response_status: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    response_body: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
 class AgentLog(Base):
     """Per-agent-call trace record. Input is hashed — never stored raw."""
 
