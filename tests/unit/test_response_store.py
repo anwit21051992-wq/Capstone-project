@@ -364,3 +364,27 @@ async def test_intake_records_the_session_id_and_none_by_default(db_session):
     b = await make_question(db_session, "two")
     assert (await db_session.get(Question, a.question_id)).session_id == "abc"
     assert (await db_session.get(Question, b.question_id)).session_id is None
+
+
+# ── The cluster event (task 4.1) ──────────────────────────────────────────────
+
+
+async def test_saving_an_outcome_logs_one_cluster_event_with_the_pattern_key(db_session):
+    from src.core.db import QuestionClusterEvent
+
+    q, outcome = await run(db_session)
+    await save_outcome(db_session, outcome)
+    await save_outcome(db_session, outcome)  # a re-run after a crash must not log a second event
+    events = (await db_session.execute(select(QuestionClusterEvent))).scalars().all()
+    assert [(e.question_id, e.session_id, e.cluster_key, e.counted) for e in events] == [
+        (q.question_id, "sess-1", "fees_charges:exit_load", True)
+    ]
+
+
+async def test_a_refused_question_is_still_logged(db_session):
+    from src.core.db import QuestionClusterEvent
+
+    q, outcome = await run(db_session, inbound=flagged("advice"))
+    await save_outcome(db_session, outcome)
+    event = (await db_session.execute(select(QuestionClusterEvent))).scalar_one()
+    assert event.question_id == q.question_id

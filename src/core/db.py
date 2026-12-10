@@ -451,6 +451,30 @@ class AgentLog(Base):
     draft_obj: Mapped[Draft | None] = relationship("Draft", back_populates="agent_logs")
 
 
+class QuestionClusterEvent(Base):
+    """One question's cluster key, logged for the support-signal threshold (task 4.1, arch §7).
+
+    Holds ids, the key and times only: never the question text. A repeat from the same session and key within
+    10 minutes is kept but ``counted`` is false, so the audit trail is complete and the threshold counts it once.
+    """
+
+    __tablename__ = "question_cluster_event"
+    __table_args__ = (
+        UniqueConstraint("question_id"),  # one event per question: a crash re-run cannot double-log
+        Index("ix_qce_key_time", "cluster_key", "occurred_at"),
+        Index("ix_qce_session_key_time", "session_id", "cluster_key", "occurred_at"),
+    )
+
+    event_id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_uuid)
+    question_id: Mapped[str] = mapped_column(String(64), ForeignKey("question.question_id"))
+    session_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    cluster_key: Mapped[str] = mapped_column(String(128))
+    #: Keys differ between taxonomy versions, so events are never counted across a version change.
+    taxonomy_version: Mapped[int] = mapped_column(Integer)
+    occurred_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    counted: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+
+
 class SupportSignal(Base):
     """A support-sourced signal surfaced in the product pulse (cross-loop link)."""
 

@@ -28,9 +28,11 @@ from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.clock import Clock, system_clock
 from src.core.db import ActionLog, Draft, Question
 from src.core.logging import get_logger
 from src.response_loop.controller import DraftStep, Outcome
+from src.response_loop.signal_tracker import record_cluster_event
 
 log = get_logger(__name__)
 
@@ -255,12 +257,15 @@ def draft_fields(outcome: Outcome, step: DraftStep, *, index: int, last: bool) -
     }
 
 
-async def save_outcome(session: AsyncSession, outcome: Outcome) -> list[Draft]:
+async def save_outcome(
+    session: AsyncSession, outcome: Outcome, *, clock: Clock = system_clock
+) -> list[Draft]:
     """Store everything the Controller produced for one question, in one commit.
 
     One ``Draft`` per version (the composed draft, then the rework if there was one), the rework logged as an
     action of ``controller``, and the question's ``cluster_key``, ``compliance_flags`` and status updated.
     A question the Controller already saved drafts for continues its lineage (a re-run after a crash).
+    The question's cluster key is also logged as a ``QuestionClusterEvent`` (task 4.1) in the same commit.
     """
     agg = outcome.aggregate
     question = await get_question(session, agg.question_id)
@@ -289,6 +294,7 @@ async def save_outcome(session: AsyncSession, outcome: Outcome) -> list[Draft]:
             )
         saved.append(draft)
     question.cluster_key = agg.pattern.cluster_key
+    await record_cluster_event(session, question, agg.pattern, clock=clock)
     question.compliance_flags = _csv(agg.compliance.flags)
     question.status = STATUS_FOR_OUTCOME[outcome.status]
     question.processing_started_at = None
