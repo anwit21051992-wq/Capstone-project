@@ -1,0 +1,9 @@
+# Support-signal threshold (architecture §7, plan task 4.2). Defaults; change here, not in code.
+#
+# A key opens a SUPPORT_SIGNAL when it has at least `threshold` counted question events in the rolling
+# window [now - window_days, now]. The window slides (it is not a calendar week): an event exactly
+# `window_days` old still counts, one a minute older does not (edge-case 4.1).
+
+version: 1
+threshold: 5
+window_days: 7

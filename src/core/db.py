@@ -35,6 +35,7 @@ from sqlalchemy import (
     Text,
     TypeDecorator,
     UniqueConstraint,
+    false,
     func,
     text,
     true,
@@ -479,9 +480,26 @@ class SupportSignal(Base):
     """A support-sourced signal surfaced in the product pulse (cross-loop link)."""
 
     __tablename__ = "support_signal"
+    __table_args__ = (
+        # At most one open signal per key and taxonomy version (arch §7 rule 3): the database enforces it.
+        Index(
+            "uq_support_signal_one_open",
+            "cluster_key",
+            "taxonomy_version",
+            unique=True,
+            sqlite_where=text("NOT consumed"),
+            postgresql_where=text("NOT consumed"),
+        ),
+    )
 
     signal_id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_uuid)
-    question_cluster_label: Mapped[str] = mapped_column(String(256))
+    question_cluster_label: Mapped[str] = mapped_column(String(256))  # the cluster key, as text
+    #: ``theme_id:subtopic`` and the taxonomy version it belongs to (task 4.2).
+    cluster_key: Mapped[str] = mapped_column(String(128))
+    taxonomy_version: Mapped[int] = mapped_column(Integer)
+    #: Set by the pulse that reports it (task 4.3); an open signal is one not yet consumed.
+    consumed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    #: The peak count while open (never lowered), and the window of that peak.
     occurrence_count: Mapped[int] = mapped_column(Integer)
     window_start: Mapped[datetime] = mapped_column(UTCDateTime)  # UTC, aware
     window_end: Mapped[datetime] = mapped_column(

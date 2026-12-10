@@ -32,7 +32,7 @@ from src.core.clock import Clock, system_clock
 from src.core.db import ActionLog, Draft, Question
 from src.core.logging import get_logger
 from src.response_loop.controller import DraftStep, Outcome
-from src.response_loop.signal_tracker import record_cluster_event
+from src.response_loop.signal_tracker import record_cluster_event, update_signal
 
 log = get_logger(__name__)
 
@@ -294,7 +294,8 @@ async def save_outcome(
             )
         saved.append(draft)
     question.cluster_key = agg.pattern.cluster_key
-    await record_cluster_event(session, question, agg.pattern, clock=clock)
+    event = await record_cluster_event(session, question, agg.pattern, clock=clock)
+    await update_signal(session, event, clock=clock)
     question.compliance_flags = _csv(agg.compliance.flags)
     question.status = STATUS_FOR_OUTCOME[outcome.status]
     question.processing_started_at = None
