@@ -193,7 +193,7 @@ async def test_a_hinglish_question_with_a_fee_keyword_follows_the_hinglish_rule(
     hinglish = FactsResult("not_covered", reason="hinglish")
     ctl, _ = controller(facts=hinglish, canonical=lookup(db_session))
     a = await ctl.dispatch(question("exit load kitna lagta hai mera paisa nikalne par"))
-    assert (a.draft_type, a.decision.rule) == ("not_covered", "6")
+    assert (a.draft_type, a.decision.rule) == ("needs_human", "6h")  # Hinglish: a person answers
 
 
 async def test_a_broken_store_means_the_normal_flow_not_a_failed_question(db_session):
