@@ -62,7 +62,9 @@ def register_explainer_routes(
     ) -> JSONResponse:
         async with sessions() as session:
             active = [
-                explainer_view(r, pending_drafts=await store.pending_drafts_using(session, r.explainer_id))
+                explainer_view(
+                    r, pending_drafts=await store.pending_drafts_using(session, r.explainer_id)
+                )
                 for r in await store.list_active(session)
             ]
             retired = (
@@ -109,7 +111,11 @@ def register_explainer_routes(
 
         body_hash = hashlib.sha256(json.dumps({"id": explainer_id}).encode()).hexdigest()
         status, body, replayed = await run_idempotent(
-            sessions, f"{actor} POST /api/explainers/{explainer_id}/retire", idempotency_key, body_hash, handle
+            sessions,
+            f"{actor} POST /api/explainers/{explainer_id}/retire",
+            idempotency_key,
+            body_hash,
+            handle,
         )
         return JSONResponse(
             body, status_code=status, headers={"Idempotent-Replay": "true"} if replayed else None

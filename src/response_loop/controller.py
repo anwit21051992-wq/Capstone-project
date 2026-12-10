@@ -11,8 +11,8 @@ continue from the stage table at the bottom.
 
 What dispatch does, in order:
 
-1. **Canonical check** (arch §8.6). A placeholder until Phase 4 has active canonical explainers: it finds
-   none, so the flow is "normal flow". The seam is ``CanonicalLookup``.
+1. **Canonical check** (arch §8.6). Looked up by ``CanonicalLookup`` (task 4.6: ``CanonicalStoreLookup``
+   in ``canonical_lookup.py``); ``NoCanonical`` finds none, so the flow is "normal flow".
 2. **Dispatch Facts, Pattern and Compliance-in in parallel**, each handed *only the redacted question*.
    Agents never call each other and never see each other's output (arch §8.2, edge-case 3.8); the Controller
    is the only place their results meet. Each call has its own timeout and the three together have an
@@ -61,6 +61,7 @@ import asyncio
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
+from datetime import date
 from typing import Any, Literal, Protocol
 
 from src.core.config import settings
@@ -99,8 +100,18 @@ _RANK = {"P1": 1, "P2": 2, "P3": 3}
 
 @dataclass(frozen=True)
 class CanonicalMatch:
+    """The explainer a question matched, as it was at match time (task 4.6).
+
+    The snapshot (wording, source links, last-checked date) travels with the match, so the Composer reuses
+    exactly what the Controller matched even if the explainer is retired a moment later; approval then checks
+    that it is still active (task 4.8, edge-case 4.6). The extra fields are optional so a bare id still works.
+    """
+
     explainer_id: str
     fee_topic: str
+    content: str = ""
+    source_links: tuple[str, ...] = ()
+    last_checked: date | None = None
 
 
 class CanonicalLookup(Protocol):

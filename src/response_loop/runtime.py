@@ -76,6 +76,7 @@ def build_default_processor(session_factory: Callable[[], Any]) -> QuestionProce
     from src.core.registry import SourceRegistry
     from src.core.retriever import Retriever
     from src.core.vector_store import VectorStore
+    from src.response_loop.canonical_lookup import CanonicalStoreLookup
     from src.response_loop.compliance_agent import ComplianceAgent
     from src.response_loop.composer import Composer
     from src.response_loop.facts_agent import FactsAgent
@@ -91,5 +92,6 @@ def build_default_processor(session_factory: Callable[[], Any]) -> QuestionProce
         ComplianceAgent(registry=registry),
         composer=Composer(registry),
         reviewer=Reviewer(store, registry),
+        canonical=CanonicalStoreLookup(session_factory),  # task 4.6
     )
     return QuestionProcessor(controller, session_factory)
