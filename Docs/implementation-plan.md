@@ -670,11 +670,11 @@ Each change below is applied in the task it names.
 - [x] Threshold detector fires at ≥5 same questions in 7 days; exactly-at-boundary behaviour is tested. *(task 4.2, 2026-12-10)*
 - [x] Support-sourced signal appears in the next pulse with count and window, even if the count fell below 5 after firing. *(tasks 4.2 to 4.4, 2026-12-10, at unit level: the peak is kept, the pulse prints and consumes it; the end-to-end proof is task 4.9)*
 - [x] Fee explainer can be published as a canonical answer; only one is active per topic. *(task 4.5, 2026-12-10; enforced by the publisher and a partial unique index)*
-- [ ] Controller matches questions to canonical topics before dispatching agents.
-- [ ] Composer reuses canonical wording and citations; reply shows the canonical ID.
-- [ ] Reuse count increments on each **approved** use; offered count on each draft.
-- [ ] A draft using a retired explainer cannot be approved.
-- [ ] Both cross-loop directions demonstrated end-to-end.
+- [x] Controller matches questions to canonical topics before dispatching agents. *(task 4.6, 2026-12-10)*
+- [x] Composer reuses canonical wording and citations; reply shows the canonical ID. *(tasks 4.7 and 4.10, 2026-12-10; the id is in the routing note and the queue for the approver, never in the customer reply)*
+- [x] Reuse count increments on each **approved** use; offered count on each draft. *(task 4.8, 2026-12-10; offered once per draft lineage, and an edited approval is not a reuse, as decided in 4.8)*
+- [x] A draft using a retired explainer cannot be approved. *(task 4.8, 2026-12-10)*
+- [x] Both cross-loop directions demonstrated end-to-end. *(tasks 4.9 to 4.11, 2026-12-10, in tests and the offline demo run; the `--live` demo has not been run, it needs keys and the review backfill)*
 
 ### Edge Cases That Must Have Tests
 
