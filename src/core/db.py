@@ -286,6 +286,16 @@ class FeeExplainer(Base):
     """A canonical fee explainer, potentially reused by the response loop."""
 
     __tablename__ = "fee_explainer"
+    __table_args__ = (
+        # One active canonical per fee topic (edge-case 4.7): the database enforces it, not only the publisher.
+        Index(
+            "uq_fee_explainer_one_canonical",
+            "fee_topic",
+            unique=True,
+            sqlite_where=text("is_canonical"),
+            postgresql_where=text("is_canonical"),
+        ),
+    )
 
     explainer_id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_uuid)
     #: The pulse this explainer was written for (a preview's explainer is never canonical).
@@ -299,6 +309,8 @@ class FeeExplainer(Base):
     source_link_2: Mapped[str | None] = mapped_column(String(1024), nullable=True)
     last_checked: Mapped[date] = mapped_column(Date)
     is_canonical: Mapped[bool] = mapped_column(Boolean, default=False)
+    #: Drafts that used this explainer when composed, and drafts using it that were approved (tasks 4.8, arch §7).
+    offered_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     reuse_count: Mapped[int] = mapped_column(Integer, default=0)
     published_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     retired_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

@@ -194,6 +194,8 @@ class TestHealth:
             "/api/drafts/{draft_id}/edit",
             "/api/drafts/{draft_id}/reject",
             "/api/drafts/{draft_id}/refine",
+            "/api/explainers",
+            "/api/explainers/{explainer_id}/retire",
         }
         assert app.docs_url is None  # no interactive docs page on an operator API
         assert (await db_session.execute(select(Pulse))).first() is None

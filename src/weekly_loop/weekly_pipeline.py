@@ -56,9 +56,10 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.canonical_store import publish_canonical
 from src.core.clock import Clock, system_clock
 from src.core.config import settings
 from src.core.db import FeeExplainer, PipelineRun, Pulse, Theme, ThemeReview
@@ -607,14 +608,9 @@ class WeeklyPipeline:
     async def _add_canonical(self, session: AsyncSession, pulse_id: str, explainer) -> None:
         """Publish the explainer as canonical for its fee topic; the previous one is retired."""
         now = self._clock.now().replace(tzinfo=None)
-        await session.execute(
-            update(FeeExplainer)
-            .where(
-                FeeExplainer.fee_topic == explainer.fee_topic, FeeExplainer.is_canonical.is_(True)
-            )
-            .values(is_canonical=False, retired_at=now)
+        await publish_canonical(
+            session, self._explainer_row(pulse_id, explainer, canonical=True), now=now
         )
-        session.add(self._explainer_row(pulse_id, explainer, canonical=True))
 
     # ── Google steps ───────────────────────────────────────────────────────────
 
