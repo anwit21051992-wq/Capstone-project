@@ -511,6 +511,23 @@ class SupportSignal(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 
+class SupportSignalEvent(Base):
+    """The question events that made up a signal's peak count (task 4.4 traceability).
+
+    Rewritten each time the signal reaches a new peak, so the links always match ``occurrence_count``. Reading
+    them gives the redacted questions behind a signal; they are shown in the app only (never in a Doc or email).
+    """
+
+    __tablename__ = "support_signal_event"
+
+    signal_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("support_signal.signal_id", ondelete="CASCADE"), primary_key=True
+    )
+    event_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("question_cluster_event.event_id"), primary_key=True
+    )
+
+
 class PipelineRun(Base):
     """One ingestion or weekly-loop run. A 'running' row is that pipeline's lock (arch §11.3)."""
 

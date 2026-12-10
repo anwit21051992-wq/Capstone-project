@@ -185,6 +185,7 @@ class TestHealth:
         assert paths == {
             "/healthz",
             "/api/pulses/{pulse_id}/republish",
+            "/api/pulses/{pulse_id}/signals",
             "/api/questions",
             "/api/questions/{question_id}",
             "/api/queue",

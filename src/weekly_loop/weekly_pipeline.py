@@ -89,6 +89,7 @@ from src.weekly_loop.review_backup import usable_backup
 from src.weekly_loop.review_fetcher import ReviewFetcher, ReviewFetchError
 from src.weekly_loop.review_redactor import redact_reviews
 from src.weekly_loop.review_store import store_reviews
+from src.weekly_loop.support_signals import consume_signals, open_signals
 from src.weekly_loop.trends import TrendReport, compute_trends
 from src.weekly_loop.validators import Validators
 
@@ -360,10 +361,15 @@ class WeeklyPipeline:
                     raise _Stop("failed", "claim_mismatch")
                 await self._clear_previews(session)  # the window they previewed is now published
                 self._add_pulse(session, pulse_id, claimed, draft, clustered, trends)
+                await session.flush()  # the pulse row must exist before a signal points at it
+                # Signals are consumed with the claim: only those the pulse printed, only in a run that
+                # publishes, and rolled back with the claim if anything in this block raises (task 4.3).
+                signals_consumed = await consume_signals(session, pulse_id, draft.support_signals)
                 if explainer is not None:
                     await self._add_canonical(session, pulse_id, explainer)
             await session.commit()
             rec.update(
+                signals_consumed=signals_consumed,
                 claimed=claimed.review_count,
                 themes=len(clustered.clusters) if clustered is not None else 0,
             )
@@ -484,7 +490,10 @@ class WeeklyPipeline:
         if quiet is not None:
             async with _step("quiet", steps) as rec:
                 version = clustered.taxonomy_version if clustered is not None else taxonomy.version
-                draft = self._generator.generate_quiet(window, quiet, taxonomy_version=version)
+                signals = await open_signals(session, version)
+                draft = self._generator.generate_quiet(
+                    window, quiet, taxonomy_version=version, support_signals=signals
+                )
                 rec.update(reason=quiet, words=draft.word_count)
                 info["quiet"] = quiet
             return clustered, None, draft, ExplainerOutcome(None, skipped_reason="quiet_window")
@@ -498,6 +507,7 @@ class WeeklyPipeline:
             info["trend_status"] = trends.status
 
         async with _step("pulse", steps) as rec:
+            signals = await open_signals(session, clustered.taxonomy_version)
             try:
                 draft = await self._generator.generate(
                     clustered,
@@ -505,6 +515,7 @@ class WeeklyPipeline:
                     window,
                     previous_taxonomy_version=trends.previous_taxonomy_version,
                     trends=trends,
+                    support_signals=signals,
                 )
             except EmptyWindow:
                 raise _Stop("failed", "no_reportable_theme") from None
@@ -512,7 +523,12 @@ class WeeklyPipeline:
                 raise _Stop("failed", "pulse_unavailable") from None
             except PulseGenerationFailed as exc:
                 raise _Stop("failed", f"pulse_generation_failed:{exc}") from None
-            rec.update(words=draft.word_count, tokens=draft.tokens, model=draft.model)
+            rec.update(
+                words=draft.word_count,
+                tokens=draft.tokens,
+                model=draft.model,
+                support_signals=len(draft.support_signals),
+            )
 
         async with _step("explainer", steps) as rec:
             outcome = await self._explainer.generate(clustered.top_fee_confusion)

@@ -385,7 +385,7 @@ class TestOptionalParts:
         )
         assert (
             "Support signals" in draft.text
-            and "account_money:withdrawals: 12 tickets" in draft.text
+            and "account_money:withdrawals: 12 questions" in draft.text
         )
         assert draft.support_signals == (sig,)
 
@@ -511,7 +511,9 @@ class TestQuietPulse:
         draft = generator(Model(GOOD_ACTIONS)).generate_quiet(
             self.EMPTY, "no_reviews", taxonomy_version=2, support_signals=[sig]
         )
-        assert "Support signals" in draft.text and "fees_charges:exit_load: 6 tickets" in draft.text
+        assert (
+            "Support signals" in draft.text and "fees_charges:exit_load: 6 questions" in draft.text
+        )
         assert draft.support_signals == (sig,) and draft.left_out == ()
 
     def test_signals_that_would_break_the_cap_are_left_out(self):

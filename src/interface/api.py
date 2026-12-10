@@ -28,7 +28,7 @@ from __future__ import annotations
 import secrets
 from typing import Any
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import text
@@ -40,6 +40,7 @@ from src.core.runs import PipelineBusy
 from src.interface.response_api import register_response_routes
 from src.response_loop.approval import ApprovalGate
 from src.response_loop.runtime import QuestionProcessor, build_default_processor
+from src.response_loop.signal_trace import DEFAULT_LIMIT, pulse_signals
 from src.weekly_loop.republish import (
     DocsUncertain,
     NotRepublishable,
@@ -125,6 +126,19 @@ def create_app(
             idempotency_key=bool(idempotency_key),
         )
         return JSONResponse(result.summary())
+
+    @app.get("/api/pulses/{pulse_id}/signals")
+    async def pulse_signal_details(
+        pulse_id: str,
+        limit: int = Query(default=DEFAULT_LIMIT, ge=1, le=200),
+        actor: str = Depends(require_operator),
+    ) -> JSONResponse:
+        """The support signals of a pulse with the redacted questions behind each (task 4.4; app view only)."""
+        async with sessions()() as session:
+            details = await pulse_signals(session, pulse_id, limit=limit)
+        if details is None:
+            return JSONResponse({"error": "pulse_not_found"}, status_code=404)
+        return JSONResponse({"pulse_id": pulse_id, "signals": [d.to_dict() for d in details]})
 
     built: dict[str, QuestionProcessor] = {}
 

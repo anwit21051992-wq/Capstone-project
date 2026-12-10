@@ -82,12 +82,13 @@ def count_words(text: str) -> int:
 
 @dataclass(frozen=True)
 class SupportSignal:
-    """A support-sourced signal (Phase 4 supplies them; until then none is passed)."""
+    """A support-sourced signal, read from the open ``support_signal`` rows (tasks 4.2 and 4.3)."""
 
     cluster_key: str
     count: int
     window_start: datetime
     window_end: datetime
+    signal_id: str | None = None  # the row to consume when the pulse is published
 
 
 @dataclass(frozen=True)
@@ -180,7 +181,7 @@ def _with_support_signals(
     if signals:
         block = ["Support signals"]
         for s in signals:
-            line = f"{s.cluster_key}: {s.count} tickets, {_fmt(s.window_start)} to {_fmt(s.window_end)}"
+            line = f"{s.cluster_key}: {s.count} questions, {_fmt(s.window_start)} to {_fmt(s.window_end)}"
             trial = "\n".join([*block, line])
             if count_words(text + "\n\n" + trial) <= MAX_WORDS:
                 block.append(line)

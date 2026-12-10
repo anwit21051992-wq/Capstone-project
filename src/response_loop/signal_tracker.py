@@ -25,11 +25,11 @@ from pathlib import Path
 
 import yaml
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.clock import Clock, system_clock
-from src.core.db import Question, QuestionClusterEvent, SupportSignal
+from src.core.db import Question, QuestionClusterEvent, SupportSignal, SupportSignalEvent
 from src.core.logging import get_logger
 from src.core.taxonomy import Taxonomy
 from src.core.taxonomy import taxonomy as default_taxonomy
@@ -129,8 +129,8 @@ async def count_in_window(
     taxonomy_version: int,
     now: datetime,
     cfg: SignalConfig,
-) -> tuple[int, datetime]:
-    """Counted events for *key* in ``[now - window, now]``, and the start of that window.
+) -> tuple[list[str], datetime]:
+    """Ids of the counted events for *key* in ``[now - window, now]``, and the start of that window.
 
     The window slides: an event exactly ``window_days`` old counts, one a minute older does not (edge-case
     4.1). The upper bound includes ``now`` because the event that triggered the check is stamped ``now``.
@@ -154,10 +154,18 @@ async def count_in_window(
     ]
     if consumed_until is not None:
         conditions.append(QuestionClusterEvent.occurred_at > consumed_until)
-    count = await session.scalar(
-        select(func.count()).select_from(QuestionClusterEvent).where(*conditions)
+    ids = (
+        (
+            await session.execute(
+                select(QuestionClusterEvent.event_id)
+                .where(*conditions)
+                .order_by(QuestionClusterEvent.occurred_at)
+            )
+        )
+        .scalars()
+        .all()
     )
-    return int(count or 0), start
+    return list(ids), start
 
 
 async def update_signal(
@@ -178,9 +186,10 @@ async def update_signal(
         return None
     cfg = cfg or load_signal_config()
     now = clock.now()
-    count, start = await count_in_window(
+    event_ids, start = await count_in_window(
         session, event.cluster_key, event.taxonomy_version, now, cfg
     )
+    count = len(event_ids)
     open_signal = (
         await session.execute(
             select(SupportSignal).where(
@@ -203,6 +212,8 @@ async def update_signal(
             window_end=now,
         )
         session.add(open_signal)
+        await session.flush()  # the signal id is needed for the links
+        await _link_events(session, open_signal, event_ids)
         log.info(
             "support_signal_opened",
             category="response_loop",
@@ -213,6 +224,7 @@ async def update_signal(
         open_signal.occurrence_count = count
         open_signal.window_start = start
         open_signal.window_end = now
+        await _link_events(session, open_signal, event_ids)
         log.info(
             "support_signal_peak",
             category="response_loop",
@@ -220,3 +232,11 @@ async def update_signal(
             count=count,
         )
     return open_signal
+
+
+async def _link_events(session: AsyncSession, signal: SupportSignal, event_ids: list[str]) -> None:
+    """Make the signal's links exactly the events behind its (new) peak count."""
+    await session.execute(
+        delete(SupportSignalEvent).where(SupportSignalEvent.signal_id == signal.signal_id)
+    )
+    session.add_all(SupportSignalEvent(signal_id=signal.signal_id, event_id=e) for e in event_ids)
