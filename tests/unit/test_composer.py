@@ -146,12 +146,13 @@ class TestAnswer:
         assert d.citation_url == url and url in d.reply_text
         assert (await outbound_clean(d)).clean
 
-    async def test_a_canonical_answer_records_the_explainer_and_the_pending_reuse(self):
+    async def test_a_canonical_match_without_a_snapshot_is_answered_from_facts(self):
+        # The reuse itself is tested in test_composer_canonical.py; a bare id carries no wording to reuse.
         d = composer().compose_template(
             await aggregate(canonical=CanonicalMatch("e1", "exit_load"))
         )
-        assert d.draft_type == "canonical_answer" and d.canonical_explainer_id == "e1"
-        assert "canonical_reuse_pending_task_4_7" in d.notes and d.has_reply
+        assert d.draft_type == "answer" and d.canonical_explainer_id is None and d.has_reply
+        assert "canonical_not_reused:no_snapshot" in d.notes
 
 
 # ── Refusal ───────────────────────────────────────────────────────────────────

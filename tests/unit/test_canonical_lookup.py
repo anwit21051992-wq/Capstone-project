@@ -15,6 +15,7 @@ from tests.unit.test_controller import (
     ANSWERED,
     CLEAN,
     NOT_COVERED,
+    URL,
     controller,
     flagged,
     question,
@@ -152,6 +153,8 @@ def test_match_topics_only_returns_active_ones():
 
 async def test_a_matching_question_becomes_a_canonical_answer_before_dispatch(db_session):
     row = await publish(db_session)
+    row.source_link_1 = URL  # the page Facts answered from is one the explainer cites
+    await db_session.commit()
     ctl, stubs = controller(canonical=lookup(db_session))
     a = await ctl.dispatch(question("What is the exit load if I redeem early?"))
     assert (a.draft_type, a.decision.rule, a.canonical.explainer_id) == (

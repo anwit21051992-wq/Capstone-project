@@ -808,7 +808,7 @@ Runs before dispatch, deterministically, with no LLM call:
 **Code checks (deterministic, run first):**
 - Sentence count ≤ 3 (§5.3 splitter).
 - Exactly one citation URL (except `clarify` and `needs_human`, which carry none).
-- The citation is on the allowlist **and** equals the `source_url` of a chunk Facts returned, or a canonical explainer's source link.
+- The citation is on the allowlist **and** equals the `source_url` of a chunk Facts returned, or a canonical explainer's source link. **A canonical reuse (task 4.7)** shows the explainer's own links, up to two, and no other (each on the allowlist, none repeated); the one-link rule applies to every other reply. The explainer's `last_checked` is the date the reply must show.
 - The last-checked date in the reply equals that chunk's `fetched_on`.
 - PII regex: 0 hits. Advice and returns patterns (§9.1): 0 hits.
 - `refusal` drafts contain exactly one link, and it is on `refusal_link_domains`.

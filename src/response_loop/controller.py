@@ -34,7 +34,7 @@ What dispatch does, in order:
    5    Facts ``ambiguous_scheme``               ``clarify``
    6    Facts ``not_covered``                    ``not_covered``
    6h   ...and the reason is ``hinglish``        ``needs_human``      open decision 2: a person answers
-   7    Facts ``answered`` and a canonical match ``canonical_answer``
+   7    Facts ``answered``; canonical covers it ``canonical_answer``      covers = Facts' page is one it cites
    8    Facts ``answered``                       ``answer``
    ==== ======================================== ==================== ==================================
 
@@ -113,6 +113,15 @@ class CanonicalMatch:
     source_links: tuple[str, ...] = ()
     last_checked: date | None = None
 
+    def covers(self, citation_url: str | None) -> bool:
+        """Whether the explainer covers the page Facts answered from (task 4.7, edge-case 4.8).
+
+        The weekly explainer cites two sample schemes, so a scheme-specific question usually names a page it
+        does not cover; Facts' own citation then carries the answer and the explainer is not stretched to it.
+        A match with no source links is a bare id (no snapshot) and is trusted, as before.
+        """
+        return not self.source_links or citation_url in self.source_links
+
 
 class CanonicalLookup(Protocol):
     async def find(self, question: str) -> CanonicalMatch | None: ...
@@ -164,7 +173,7 @@ def decide(
         return Decision("needs_human", "6h", "facts:hinglish", scrub)
     if facts.status == "not_covered":
         return Decision("not_covered", "6", f"facts:not_covered:{facts.reason}", scrub)
-    if facts.usable and canonical is not None:
+    if facts.usable and canonical is not None and canonical.covers(facts.citation_url):
         return Decision("canonical_answer", "7", f"canonical:{canonical.explainer_id}", scrub)
     if facts.usable:
         return Decision("answer", "8", "facts:answered", scrub)
@@ -474,7 +483,7 @@ class Controller:
         priority, why = priority_for(pattern, decision.draft_type)
         disagreement = pattern.classification == "rising" and decision.draft_type in CLOSING_TYPES
         misses = compliance.pii_spans if decision.scrub_pii else 0
-        notes = self._notes(decision, pattern, compliance, facts, misses)
+        notes = self._notes(decision, pattern, compliance, facts, misses, canonical)
         aggregate = Aggregate(
             question_id=question.question_id,
             question=text,
@@ -827,8 +836,12 @@ class Controller:
         compliance: ComplianceResult,
         facts: FactsResult,
         misses: int,
+        canonical: CanonicalMatch | None = None,
     ) -> tuple[str, ...]:
         notes: list[str] = []
+        if canonical is not None and decision.draft_type == "answer":
+            # A topic match whose explainer does not cover the page Facts answered from: Facts carries the answer.
+            notes.append(f"canonical_not_covering:{canonical.fee_topic}")
         if decision.scrub_pii:
             notes.append(f"pii_filter_miss:{misses}")  # a count; the scrub itself is task 3.18
         if pattern.classification == "unavailable":

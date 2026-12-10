@@ -160,6 +160,9 @@ class OutboundDraft:
     #: False for a fixed template (a refusal or clarification built from code text): no model wrote it, so the
     #: classifier is skipped. Default True: when in doubt, check.
     model_written: bool = True
+    #: A canonical reuse (task 4.7) shows the explainer's own links, up to two, each on the allowlist; the reply
+    #: may show any of them and no other. Empty for every other reply, which shows exactly ``citation_url``.
+    citation_urls: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -338,6 +341,14 @@ class ComplianceAgent:
         if draft.draft_type in CITED_TYPES:
             if not draft.citation_url or not urls:
                 return "uncited"  # a factual reply with no citation, or a citation not shown in the reply
+            if draft.citation_urls:  # a canonical reuse: the explainer's own links and no others
+                if (
+                    len(set(urls)) != len(urls)
+                    or not set(urls) <= set(draft.citation_urls)
+                    or not all(self._registry.is_citation_allowed(u) for u in urls)
+                ):
+                    return "bad_citation"
+                return None
             if (
                 len(urls) != 1
                 or urls[0] != draft.citation_url

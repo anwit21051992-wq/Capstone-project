@@ -131,6 +131,10 @@ class Reviewer:
             return ReviewResult("fail", failures)
         if draft.draft_type not in CITED_TYPES or not draft.model_written:
             return ReviewResult("pass")
+        if draft.canonical_explainer_id:
+            # A canonical reuse is the explainer's own published wording, checked against its chunks when it was
+            # published (task 4.7): it is not re-judged against Facts' chunks, which may be another scheme's.
+            return ReviewResult("pass")
         return await self._claim_check(question, draft)
 
     def code_checks(self, draft: Any) -> tuple[str, ...]:
@@ -154,9 +158,20 @@ class Reviewer:
         urls = [u.rstrip(".,;:)]}>\"'") for u in _URL.findall(text)]
         if kind in CITED_TYPES:
             snapshot = draft.snapshot or {}
-            if len(urls) != 1 or urls[0] != draft.citation_url:
-                return False
-            if not self._registry.is_citation_allowed(urls[0]):
+            links = snapshot.get("source_links") if draft.canonical_explainer_id else None
+            if links:  # a canonical reuse shows the explainer's own links and no others
+                if (
+                    not urls
+                    or len(set(urls)) != len(urls)
+                    or not set(urls) <= set(links)
+                    or not all(self._registry.is_citation_allowed(u) for u in urls)
+                ):
+                    return False
+            elif (
+                len(urls) != 1
+                or urls[0] != draft.citation_url
+                or not self._registry.is_citation_allowed(urls[0])
+            ):
                 return False
             if (
                 snapshot.get("source_url") not in (None, urls[0])

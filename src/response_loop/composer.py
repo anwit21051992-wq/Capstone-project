@@ -151,7 +151,7 @@ SOURCES_SENTENCE = (
 
 PROMPT_VERSION = "composer.v1"
 #: Draft types whose reply body the model words. The others are fixed templates (or have no reply at all).
-REPLY_TYPES: frozenset[str] = frozenset({"answer", "canonical_answer", "clarify", "not_covered"})
+REPLY_TYPES: frozenset[str] = frozenset({"answer", "clarify", "not_covered"})
 MAX_REASON_WORDS = 45
 MAX_QUESTION_CHARS = 500
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
@@ -226,6 +226,9 @@ class ComposedDraft:
         None  # what the draft was grounded in (chunk ids and content hashes)
     )
     canonical_explainer_id: str | None = None
+    #: Every link the reply shows. One for a Facts answer; the explainer's own links (up to two) for a canonical
+    #: reuse, since each of its statements comes from one of those pages (task 4.7). ``citation_url`` is the first.
+    citation_urls: tuple[str, ...] = ()
     model_written: bool = (
         False  # True when a model wrote words that are in the reply (Facts' or the Composer's)
     )
@@ -254,6 +257,7 @@ class ComposedDraft:
             self.draft_type,  # type: ignore[arg-type]
             self.citation_url if cited else None,
             model_written=self.model_written,
+            citation_urls=self.citation_urls if cited else (),
         )
 
     def summary(self) -> dict[str, Any]:
@@ -271,6 +275,14 @@ class ComposedDraft:
             "routing": self.routing.summary(),
             "notes": list(self.notes),
         }
+
+
+def base_skipped(draft: ComposedDraft) -> str | None:
+    """Why a matched explainer was not reused, from the draft's own notes (None when it was, or none matched)."""
+    for note in draft.notes:
+        if note.startswith("canonical_not_reused:"):
+            return note.partition(":")[2]
+    return None
 
 
 def _fmt_date(d: date) -> str:
@@ -360,18 +372,29 @@ class Composer:
     ) -> ComposedDraft:
         """The deterministic draft: Facts' own sentence or a fixed template, no model. The fallback of ``compose``."""
         draft_type = aggregate.decision.draft_type
+        skipped: str | None = None  # why a matched explainer was not reused
+        canonical_fields: dict[str, Any] | None = None
+        if draft_type == "canonical_answer":
+            canonical_fields, skipped = self._canonical(aggregate, shorter)
+            if canonical_fields is None:
+                draft_type = "answer"  # Facts' own cited answer; the explainer is not stretched (edge-case 4.8)
         builders = {
             "answer": self._answer,
-            "canonical_answer": self._answer,
             "refusal": self._refusal,
             "performance_redirect": self._performance_redirect,
             "clarify": self._clarify,
             "not_covered": self._not_covered,
             "needs_human": self._needs_human,
         }
-        fields = builders[draft_type](aggregate, shorter)
-        note = self._routing_note(aggregate)
-        canonical = aggregate.canonical.explainer_id if aggregate.canonical else None
+        fields = canonical_fields or builders[draft_type](aggregate, shorter)
+        used = aggregate.canonical if canonical_fields is not None else None
+        if skipped:
+            fields = {
+                **fields,
+                "notes": (*fields.get("notes", ()), f"canonical_not_reused:{skipped}"),
+            }
+        note = self._routing_note(aggregate, canonical=used, skipped=skipped)
+        canonical = used.explainer_id if used else None
         draft = ComposedDraft(
             question_id=aggregate.question_id,
             draft_type=draft_type,
@@ -400,8 +423,68 @@ class Composer:
             "snapshot": facts.snapshot,
             "model_written": facts.source in ("llm", "cache"),
             "trimmed": trimmed,
-            "notes": ("canonical_reuse_pending_task_4_7",) if agg.canonical else (),
+            "citation_urls": (facts.citation_url,),
         }
+
+    # ── Canonical reuse (task 4.7) ─────────────────────────────────────────────
+
+    def _canonical(self, agg: Aggregate, shorter: bool) -> tuple[dict[str, Any] | None, str | None]:
+        """(fields, None) for a reply made of the explainer's own wording, or (None, why not).
+
+        The Controller matched an explainer that covers the page Facts answered from (rule 7). The reply **reuses
+        the explainer's wording verbatim** (no rewording, so nothing can be stretched), cut to the sentence cap,
+        then a source line with the explainer's own links and its last-checked date. Both links are shown
+        because each statement comes from one of the two pages. Facts' "(Not covered by the available sources:
+        ...)" note rides along so a part of the question the explainer cannot answer is said to be missing. The
+        explainer's links are checked against the **current** allowlist now (edge-case 4.10), and its wording is
+        scanned again; any failure means the explainer is not reused and Facts' answer is used instead.
+        """
+        match = agg.canonical
+        assert match is not None
+        links = tuple(dict.fromkeys(match.source_links))
+        if not links or not match.content.strip() or match.last_checked is None:
+            return None, "no_snapshot"
+        if any(not self._registry.is_citation_allowed(u) for u in links):
+            return None, "link_not_allowed"
+        bullets = [ln.strip().lstrip("-*• ").strip() for ln in match.content.splitlines()]
+        wording = " ".join(_ensure_stop(b) for b in bullets if b)
+        if (
+            _URL.search(wording)
+            or self._scanner.scan_advice(wording, "outbound")
+            or self._scanner.scan_returns(wording)
+            or self._redactor.redact(wording).redaction_count
+        ):
+            return None, "wording_flagged"
+        _, note = self._answer_parts(agg)
+        marker = "Sources" if len(links) > 1 else "Source"
+        source = f"{marker}: {' | '.join(links)} (last checked {_fmt_date(match.last_checked)})"
+        sentences = split_sentences(wording)
+        room = (1 if shorter else MAX_SENTENCES - 1) - (1 if note else 0)
+        kept = sentences[: max(room, 1)]
+        text = " ".join([*kept, note] if note else kept)
+        reply = "\n\n".join([text, source])
+        while len(split_sentences(reply)) > MAX_SENTENCES and len(kept) > 1:
+            kept = kept[:-1]
+            text = " ".join([*kept, note] if note else kept)
+            reply = "\n\n".join([text, source])
+        return {
+            "reply_text": reply,
+            "citation_url": links[0],
+            "citation_urls": links,
+            "last_checked": match.last_checked,
+            "snapshot": {
+                "source_url": links[0],
+                "source_links": list(links),
+                "last_checked": match.last_checked.isoformat(),
+                "canonical_explainer_id": match.explainer_id,
+                "chunks": [],
+            },
+            # The wording is the explainer's, checked when it was published: the Reviewer does not re-judge it
+            # against Facts' chunks. The outbound scan still runs its classifier on it (model_written).
+            "model_written": True,
+            "trimmed": len(kept) < len(sentences),
+            "notes": ("canonical_reuse",),
+        }, None
 
     @staticmethod
     def _fit(answer: str, source_line: str, shorter: bool) -> tuple[str, bool]:
@@ -513,8 +596,8 @@ class Composer:
         """(user prompt, sentence limit for the reply, the fact body used). The question is redacted text."""
         draft_type = base.draft_type
         question = " ".join(agg.question.split())[:MAX_QUESTION_CHARS]
-        body, note = self._answer_parts(agg) if draft_type in CITED_TYPES else ("", None)
-        if draft_type in CITED_TYPES:
+        body, note = self._answer_parts(agg) if draft_type == "answer" else ("", None)
+        if draft_type == "answer":
             limit = max((1 if shorter else MAX_SENTENCES - 1) - (1 if note else 0), 1)
             task = f"Answer the QUESTION using only the FACT, in at most {limit} sentence(s). Keep every figure."
             material = f"QUESTION: {question}\nFACT: {body}"
@@ -575,7 +658,15 @@ class Composer:
                 problems.append(f"reply_rejected:{problem}")
         reason_problem = self._check_reason(reason) if reason else "no_reason"
         if reason_problem is None and reason:
-            draft = replace(draft, routing=self._routing_note(agg, reason))
+            draft = replace(
+                draft,
+                routing=self._routing_note(
+                    agg,
+                    reason,
+                    canonical=agg.canonical if draft.canonical_explainer_id else None,
+                    skipped=base_skipped(draft),
+                ),
+            )
         else:
             problems.append(f"reason_rejected:{reason_problem}")
 
@@ -588,7 +679,7 @@ class Composer:
 
     def _with_reply(self, agg: Aggregate, draft: ComposedDraft, reply: str) -> ComposedDraft:
         """The model's reply in place of the template's, with code re-attaching the note and the source line."""
-        if draft.draft_type in CITED_TYPES:
+        if draft.draft_type == "answer":
             _, note = self._answer_parts(agg)
             source = draft.reply_text.rsplit("\n\n", 1)[1]  # built by code in the template draft
             body = f"{reply} {note}" if note else reply
@@ -612,7 +703,7 @@ class Composer:
         if self._redactor.redact(reply).redaction_count:
             return "pii"
         figures = _numbers(reply)
-        if base.draft_type in CITED_TYPES:
+        if base.draft_type == "answer":
             if figures != _numbers(fact_body):  # every figure of the fact, and no other
                 return "figures_changed"
         elif base.draft_type == "clarify":
@@ -637,7 +728,14 @@ class Composer:
 
     # ── Routing note ───────────────────────────────────────────────────────────
 
-    def _routing_note(self, agg: Aggregate, reason: str | None = None) -> RoutingNote:
+    def _routing_note(
+        self,
+        agg: Aggregate,
+        reason: str | None = None,
+        *,
+        canonical: Any = None,
+        skipped: str | None = None,
+    ) -> RoutingNote:
         pattern = agg.pattern
         route: Route = self._routing.route_for(pattern.cluster_key)
         priority, why = agg.priority, agg.priority_reason
@@ -655,6 +753,20 @@ class Composer:
             )
         lines.append("Why: " + (reason or REASONS.get(agg.decision.rule, agg.decision.reason)))
         lines.append(f"Rule: {agg.decision.rule} ({agg.decision.reason})")
+        if canonical is not None:
+            lines.append(
+                f"Canonical explainer: {canonical.explainer_id} ({canonical.fee_topic}), "
+                "reused as written; its wording and links are the published ones"
+            )
+        elif skipped:
+            lines.append(
+                f"Canonical explainer not reused ({skipped}): answered from Facts' own source"
+            )
+        elif any(n.startswith("canonical_not_covering") for n in agg.notes):
+            lines.append(
+                "Canonical explainer matched the topic but does not cover this page, "
+                "so the answer is Facts' own, with its own citation"
+            )
         if agg.disagreement:
             lines.append(
                 "Disagreement: the reply closes the question, but Pattern shows this theme rising"
