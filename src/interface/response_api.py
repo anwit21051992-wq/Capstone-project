@@ -29,6 +29,7 @@ from fastapi import Depends, FastAPI, Header, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from src.core import canonical_store
 from src.core.db import Draft, Question
 from src.core.logging import get_logger
 from src.interface.idempotency import InvalidKey, check_key, run_idempotent
@@ -115,6 +116,7 @@ def draft_view(d: Draft) -> dict[str, Any]:
         "approved_at": _iso(d.approved_at),
         "approved_text_hash": d.approved_text_hash,
         "created_at": _iso(d.created_at),
+        "canonical_explainer_id": d.canonical_explainer_id,
     }
 
 
@@ -239,8 +241,18 @@ def register_response_routes(
             question = await session.get(Question, draft.question_id)
             history = await draft_history(session, draft.question_id)
             actions = await list_actions(session, draft.question_id)
+            canonical = None
+            if draft.canonical_explainer_id:
+                row = await canonical_store.get(session, draft.canonical_explainer_id)
+                canonical = {
+                    "explainer_id": draft.canonical_explainer_id,
+                    "fee_topic": row.fee_topic if row else None,
+                    "active": bool(row and canonical_store.is_active(row)),
+                    "can_be_approved": bool(row and canonical_store.is_active(row)),
+                }
             return respond(200, {
                 "draft": draft_view(draft),
+                "canonical": canonical,
                 "question": {
                     "question_id": question.question_id,
                     "text": question.text_redacted,
@@ -337,4 +349,6 @@ def _queue_item(i: Any) -> dict[str, Any]:
         "reviewer_status": i.reviewer_status,
         "incomplete_checks": list(i.incomplete_checks),
         "approval_status": i.approval_status,
+        "canonical_explainer_id": i.canonical_explainer_id,
+        "canonical_active": i.canonical_active,
     }

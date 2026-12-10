@@ -28,8 +28,9 @@ from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core import canonical_store
 from src.core.clock import Clock, system_clock
-from src.core.db import ActionLog, Draft, Question
+from src.core.db import ActionLog, Draft, FeeExplainer, Question
 from src.core.logging import get_logger
 from src.response_loop.controller import DraftStep, Outcome
 from src.response_loop.signal_tracker import record_cluster_event, update_signal
@@ -65,6 +66,9 @@ class QueueItem:
     reviewer_status: str | None
     incomplete_checks: tuple[str, ...]
     approval_status: str | None
+    #: The canonical explainer the current draft reuses, and whether it is still active (task 4.8).
+    canonical_explainer_id: str | None = None
+    canonical_active: bool | None = None
 
 
 def _now() -> datetime:
@@ -155,6 +159,11 @@ async def create_draft_version(
             )
         )
     ).scalar_one() + 1
+    explainer_id = fields.get("canonical_explainer_id")
+    if explainer_id and not await _lineage_used(session, question_id, explainer_id):
+        # Offered once per draft lineage (task 4.8): the first version that uses it, not every rework, refinement
+        # or edit that carries it on.
+        await canonical_store.increment_offered(session, explainer_id)
     try:
         if current is not None:
             current.is_current = False
@@ -175,6 +184,17 @@ async def create_draft_version(
     if commit:
         await session.commit()
     return draft
+
+
+async def _lineage_used(session: AsyncSession, question_id: str, explainer_id: str) -> bool:
+    """Whether an earlier version of this question's lineage already used the explainer."""
+    return bool(
+        await session.scalar(
+            select(func.count())
+            .select_from(Draft)
+            .where(Draft.question_id == question_id, Draft.canonical_explainer_id == explainer_id)
+        )
+    )
 
 
 # ── Actions ───────────────────────────────────────────────────────────────────
@@ -321,8 +341,9 @@ async def list_queue(
 ) -> list[QueueItem]:
     """Questions waiting for a person, most urgent first (P1, P2, P3, then oldest), with their current draft."""
     stmt = (
-        select(Question, Draft)
+        select(Question, Draft, FeeExplainer)
         .outerjoin(Draft, (Draft.question_id == Question.question_id) & Draft.is_current.is_(True))
+        .outerjoin(FeeExplainer, FeeExplainer.explainer_id == Draft.canonical_explainer_id)
         .where(Question.status.in_(statuses))
         .order_by(
             func.coalesce(Draft.routing_priority, "P9"), Question.received_at, Question.question_id
@@ -330,7 +351,7 @@ async def list_queue(
         .limit(limit)
     )
     items = []
-    for q, d in (await session.execute(stmt)).all():
+    for q, d, explainer in (await session.execute(stmt)).all():
         items.append(
             QueueItem(
                 question_id=q.question_id,
@@ -348,6 +369,12 @@ async def list_queue(
                 reviewer_status=d.reviewer_status if d else None,
                 incomplete_checks=_split(d.incomplete_checks) if d else (),
                 approval_status=d.approval_status if d else None,
+                canonical_explainer_id=d.canonical_explainer_id if d else None,
+                canonical_active=(
+                    canonical_store.is_active(explainer)
+                    if d is not None and d.canonical_explainer_id and explainer is not None
+                    else (False if d is not None and d.canonical_explainer_id else None)
+                ),
             )
         )
     return items

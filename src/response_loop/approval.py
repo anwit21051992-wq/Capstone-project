@@ -39,6 +39,7 @@ from typing import Any, Protocol
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core import canonical_store
 from src.core.db import Draft, Question
 from src.core.logging import get_logger
 from src.response_loop.controller import MAX_REFINEMENTS, refinement_allowed
@@ -76,6 +77,7 @@ class GateError(Exception):
         "stale_version": 409,
         "already_actioned": 409,
         "unsendable": 422,
+        "explainer_retired": 409,
         "no_reply": 422,
         "invalid": 422,
         "cap_reached": 422,
@@ -157,9 +159,13 @@ class ApprovalGate:
         if won.rowcount != 1:  # type: ignore[attr-defined]  # another request approved or edited first
             await session.rollback()
             raise GateError("already_actioned")
+        reused = await self._count_reuse(
+            session, draft
+        )  # may refuse: a retired explainer cannot be sent
         await add_action(
             session, question_id, "approve", actor, draft_id=draft.draft_id,
-            detail=f"version={draft.version}", round_=draft.refinement_round, now=when, commit=False,
+            detail=f"version={draft.version}" + (" canonical_reuse" if reused else ""),
+            round_=draft.refinement_round, now=when, commit=False,
         )  # fmt: skip
         await self._close(session, question_id)
         await session.commit()
@@ -187,9 +193,13 @@ class ApprovalGate:
         if new_type not in EDITABLE_TYPES:
             raise GateError("invalid", "choose a draft type for the reply")
         when = now or _now()
-        candidate = SimpleNamespace(
-            **{**self._review_fields(draft), "reply_text": text, "draft_type": new_type}
-        )
+        review_fields = self._review_fields(draft)
+        dropped = await self._retired_canonical(session, draft)
+        if (
+            dropped
+        ):  # the person is writing their own reply: it no longer rests on the retired explainer
+            review_fields = self._without_canonical(review_fields)
+        candidate = SimpleNamespace(**{**review_fields, "reply_text": text, "draft_type": new_type})
         failures = self._checker.code_checks(candidate)
         fields = self._copy_fields(draft) | {
             "reply_text": text,
@@ -200,6 +210,13 @@ class ApprovalGate:
             "incomplete_checks": None,
             "approval_status": "pending",
         }
+        if dropped:
+            fields |= {
+                "canonical_explainer_id": None,
+                "citation_snapshot": json.dumps(review_fields["snapshot"], sort_keys=True)
+                if review_fields["snapshot"]
+                else None,
+            }
         try:
             new = await create_draft_version(
                 session, question_id, origin="human_edit", fields=fields,
@@ -213,7 +230,9 @@ class ApprovalGate:
         )
         await add_action(
             session, question_id, "edit", actor, draft_id=new.draft_id,
-            detail=f"from_version={draft.version}" + (f" failed={','.join(failures)}" if failures else ""),
+            detail=f"from_version={draft.version}"
+            + (" canonical_dropped" if dropped else "")
+            + (f" failed={','.join(failures)}" if failures else ""),
             round_=draft.refinement_round, now=when, commit=False,
         )  # fmt: skip
         await session.commit()
@@ -299,6 +318,42 @@ class ApprovalGate:
         if draft.version != version:
             raise GateError("stale_version", f"the current version is {draft.version}")
         return draft
+
+    @staticmethod
+    async def _retired_canonical(session: AsyncSession, draft: Draft) -> bool:
+        """True when the draft rests on an explainer that has been retired (or no longer exists)."""
+        if not draft.canonical_explainer_id:
+            return False
+        row = await canonical_store.get(session, draft.canonical_explainer_id)
+        return row is None or not canonical_store.is_active(row)
+
+    @staticmethod
+    def _without_canonical(fields: dict[str, Any]) -> dict[str, Any]:
+        """Review fields of a draft that no longer reuses its explainer: one link, the first, as a plain answer."""
+        snapshot = dict(fields.get("snapshot") or {})
+        for key in ("source_links", "canonical_explainer_id"):
+            snapshot.pop(key, None)
+        return {**fields, "canonical_explainer_id": None, "snapshot": snapshot or None}
+
+    async def _count_reuse(self, session: AsyncSession, draft: Draft) -> bool:
+        """After the approval UPDATE, inside its transaction (task 4.8): refuse a retired explainer, else count.
+
+        The check runs after the UPDATE so the write lock is held and a retire cannot slip in before the commit.
+        A draft a person edited is not counted as a reuse of the explainer: they wrote the words that were sent.
+        Returns whether a reuse was counted.
+        """
+        if not draft.canonical_explainer_id:
+            return False
+        if await self._retired_canonical(session, draft):
+            await session.rollback()
+            raise GateError(
+                "explainer_retired",
+                "the canonical explainer this draft reuses has been retired: edit the reply or refine it",
+            )
+        if draft.origin == "human_edit":
+            return False
+        await canonical_store.increment_reuse(session, draft.canonical_explainer_id)
+        return True
 
     @staticmethod
     async def _close(session: AsyncSession, question_id: str) -> None:
