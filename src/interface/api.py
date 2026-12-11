@@ -38,6 +38,7 @@ from src.core.config import settings
 from src.core.logging import get_logger
 from src.core.runs import PipelineBusy
 from src.interface.explainer_api import register_explainer_routes
+from src.interface.read_api import register_read_routes
 from src.interface.response_api import register_response_routes
 from src.response_loop.approval import ApprovalGate
 from src.response_loop.runtime import QuestionProcessor, build_default_processor
@@ -155,6 +156,7 @@ def create_app(
         app, lambda: sessions()(), require_operator, get_processor, gate
     )  # task 3.16
     register_explainer_routes(app, lambda: sessions()(), require_operator)  # task 4.5
+    register_read_routes(app, lambda: sessions()(), require_operator)  # tasks 5.5, 5.6, 5.15
     return app
 
 

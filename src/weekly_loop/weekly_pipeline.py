@@ -80,6 +80,7 @@ from src.weekly_loop.pulse_generator import (
     PulseUnavailable,
     count_words,
 )
+from src.weekly_loop.pulse_structure import structure_json
 from src.weekly_loop.pulse_window import (
     WindowError,
     claim_window,
@@ -185,6 +186,11 @@ async def corpus_staleness(session: AsyncSession, now: datetime) -> str | None:
     if latest.started_at < now - CORPUS_MAX_AGE:
         return "ingestion_older_than_7_days"
     return None
+
+
+def _other_share(clustered) -> float | None:
+    """The share of substantive reviews that fell into ``other`` (None for a quiet window)."""
+    return round(clustered.other_share, 3) if clustered is not None else None
 
 
 class _Stop(Exception):  # noqa: N818 - internal control flow
@@ -335,7 +341,11 @@ class WeeklyPipeline:
             async with _step("persist_preview", steps) as rec:
                 async with session.begin_nested():
                     await self._clear_previews(session)  # this preview replaces the previous one
-                    session.add(self._pulse_row(pulse_id, None, "preview", draft, trends))
+                    session.add(
+                        self._pulse_row(
+                            pulse_id, None, "preview", draft, trends, _other_share(clustered)
+                        )
+                    )
                     if explainer is not None:
                         session.add(self._explainer_row(pulse_id, explainer, canonical=False))
                 await session.commit()
@@ -545,13 +555,14 @@ class WeeklyPipeline:
     # ── Persistence ────────────────────────────────────────────────────────────
 
     @staticmethod
-    def _pulse_row(pulse_id, window_id, status, draft, trends) -> Pulse:
+    def _pulse_row(pulse_id, window_id, status, draft, trends, other_share=None) -> Pulse:
         return Pulse(
             pulse_id=pulse_id,
             pulse_window_id=window_id,
             status=status,
             taxonomy_version=draft.taxonomy_version,
             trend_json=trends.to_json() if trends is not None else None,
+            structure_json=structure_json(draft, other_share),
             content=draft.text,
             word_count=count_words(draft.text),
         )
@@ -569,7 +580,16 @@ class WeeklyPipeline:
         await session.execute(delete(Pulse).where(Pulse.status == "preview"))
 
     def _add_pulse(self, session, pulse_id, claimed, draft, clustered, trends) -> None:
-        session.add(self._pulse_row(pulse_id, claimed.pulse_window_id, "validated", draft, trends))
+        session.add(
+            self._pulse_row(
+                pulse_id,
+                claimed.pulse_window_id,
+                "validated",
+                draft,
+                trends,
+                _other_share(clustered),
+            )
+        )
         top = {c.theme_id for c in clustered.top_themes} if clustered is not None else set()
         for c in clustered.clusters if clustered is not None else ():
             subtopic_of = {rid: sub for sub, rids in c.subtopic_review_ids.items() for rid in rids}

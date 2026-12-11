@@ -265,6 +265,9 @@ class Pulse(Base):
     taxonomy_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
     #: The week-on-week comparison as JSON (``TrendReport.to_json``): baseline, compared or not comparable.
     trend_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    #: The pulse as data (themes with counts, trends, review ids, quotes and actions; support signals; the share
+    #: in ``other``), built from the same draft as ``content`` (task 5.5). NULL for a pulse stored before it existed.
+    structure_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     content: Mapped[str] = mapped_column(Text)
     word_count: Mapped[int] = mapped_column(Integer)
     doc_url: Mapped[str | None] = mapped_column(String(1024), nullable=True)

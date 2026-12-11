@@ -196,6 +196,14 @@ class TestHealth:
             "/api/drafts/{draft_id}/refine",
             "/api/explainers",
             "/api/explainers/{explainer_id}/retire",
+            "/api/pulses",
+            "/api/pulses/{pulse_id}",
+            "/api/pulses/preview",
+            "/api/runs",
+            "/api/reviews",
+            "/api/sources",
+            "/api/alerts",
+            "/api/alerts/{alert_id}/ack",
         }
         assert app.docs_url is None  # no interactive docs page on an operator API
         assert (await db_session.execute(select(Pulse))).first() is None
