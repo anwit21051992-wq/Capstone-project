@@ -941,6 +941,8 @@ flowchart TD
 
 ### 10.2 Key UI Rules
 
+> **Decided 2026-12-11:** the interface is a **Next.js (React, App Router, TypeScript)** app deployed on **Vercel**; the FastAPI backend is deployed on **Render**. The rules below apply to the Next.js app; §11.5 gives the topology, and the browser never calls Render directly.
+
 - **Global disclaimer** "Facts-only. No investment advice." on every screen.
 - **Clickable traceability:** Every count and claim is clickable through to its review IDs or source URL.
 - **Approval atomicity:** One click = one reply. Approving one draft never triggers another action.
@@ -958,6 +960,8 @@ Approval logs must record **who** acted, so the app needs authenticated users. M
 | `admin` | Everything above, plus trigger ingestion and retire explainers |
 
 Capstone-grade implementation: users defined in config with hashed passwords (or Google sign-in — §18, decision 9), a session cookie, and CSRF protection on state-changing requests. Every endpoint except `/healthz` requires authentication. The actor recorded in `ACTION_LOG` and `DRAFT.approved_by` is the user ID.
+
+**With the split deployment (§11.5):** the session cookie is issued by FastAPI and reaches the browser through the Vercel domain (Next.js rewrites `/api/*` to Render), so it is a first-party cookie (`HttpOnly`, `Secure`, `SameSite=Lax`) and no cross-site cookie or CORS is needed. The operator token that stands in for roles today (until task 3.17) must **never** be sent to the browser or put in a `NEXT_PUBLIC_` variable; only server-side Next.js code (route handlers, server components) may hold a service credential. The CSRF token is checked by FastAPI on every state-changing request, and the Idempotency-Key header is set by the Next.js client for approve, edit, reject, refine and retire.
 
 ### 10.4 API Surface
 
@@ -1008,8 +1012,8 @@ flowchart LR
 
 | Layer | Component | Notes |
 |---|---|---|
-| **Web server** | Application server (single deployable) | Serves the UI, exposes API endpoints for question submission, approval actions, and manual triggers. |
-| **Scheduler** | GitHub Actions cron (UTC; 03:30 UTC = 09:00 IST) | Triggers ingestion and weekly loop on schedule, plus `workflow_dispatch` for manual runs. IST is computed in code, not trusted from the cron string. |
+| **Web server** | FastAPI on **Render** (Docker, persistent disk) | Exposes API endpoints for question submission, approval actions, and manual triggers. It no longer serves the UI: the Next.js app on **Vercel** does (§11.5). |
+| **Scheduler** | GitHub Actions cron (UTC; 03:30 UTC = 09:00 IST) | Triggers ingestion and weekly loop on schedule by calling the authenticated trigger endpoints on Render (§11.5), plus `workflow_dispatch` for manual runs. IST is computed in code, not trusted from the cron string. |
 | **Vector store** | Embedding storage + similarity search | Stores corpus chunks with metadata. Supports upsert for diff-based re-embedding. |
 | **Metadata store** | Relational or document DB | Reviews, themes, pulses, drafts, agent logs, explainers, support signals. |
 | **MCP integrations** | Google Docs MCP, Gmail MCP | Append pulse to a Doc; create email draft. |
@@ -1021,7 +1025,7 @@ flowchart LR
 - **Ordering:** the weekly loop checks the latest ingestion run. If it is still running, it waits up to 30 minutes; if it failed or is missing, it proceeds with the existing corpus and records `stale_corpus` in its run summary. The explainer's last-checked dates make the staleness visible.
 - **Run locks:** a `PIPELINE_RUN` row with status `running` is the lock for its pipeline type (guarded by a unique partial index or a transaction). Scheduled and manual triggers share the same lock; a second trigger gets **409** (edge-cases 1.10, 2.23, 2.24, C.8). A `running` row older than 2 hours is marked `abandoned` and the lock released.
 - **Run statuses:** `running`, `succeeded`, `succeeded_with_failures`, `partially_published`, `blocked`, `failed`, `abandoned`, `missed`.
-- **Implementation on GitHub Actions (decided 2026-12-04, task 2.13):** ingestion and the weekly loop share one concurrency group, so they never overlap and the pulse waits for a running ingestion; the weekly workflow fires at 03:30, 06:30 and 09:30 UTC on Mondays and a gate script reads the database to decide between "done", "run" (`scheduled` or `catch_up`) and "missed"; the application database and Chroma store are restored from cache or from the last artifact and a missing state fails the run instead of starting empty (a lost database would backfill and append a duplicate pulse). The details are in the implementation plan, "Scheduler on GitHub Actions".
+- **Implementation on GitHub Actions (decided 2026-12-04, task 2.13; updated 2026-12-11: from task 5.11 the workflows call the trigger endpoints on the Render backend instead of running the pipelines on a cached database, see §11.5):** ingestion and the weekly loop share one concurrency group, so they never overlap and the pulse waits for a running ingestion; the weekly workflow fires at 03:30, 06:30 and 09:30 UTC on Mondays and a gate script reads the database to decide between "done", "run" (`scheduled` or `catch_up`) and "missed"; the application database and Chroma store are restored from cache or from the last artifact and a missing state fails the run instead of starting empty (a lost database would backfill and append a duplicate pulse). The details are in the implementation plan, "Scheduler on GitHub Actions".
 - **Missed runs:** on startup the scheduler checks whether this week's scheduled run exists. If the scheduled time passed less than 6 hours ago, it runs once (`trigger = catch_up`); otherwise it records `missed` and raises an alert (edge-case 5.7).
 
 ### 11.4 Hosting Constraints
@@ -1031,6 +1035,23 @@ flowchart LR
 - **Single instance:** SQLite and in-process scheduling assume one app instance. Scaling horizontally requires Postgres; the locks already live in the database (`PIPELINE_RUN`), so they carry over.
 - **Local embedding model:** `bge-base-en-v1.5` runs on CPU inside the app process. Its model files are roughly 440 MB, and it needs comparable memory once loaded, so a 512 MB instance is likely too small; task 1.3 measures the real memory and load time. Fetch the pinned files at deploy time (or bake them into the image) onto persistent storage, never on a user's first request. Size the instance for the model plus the app, and expect a slower cold start while it loads.
 - **Alerts** are `ALERT` rows shown as a banner and in the run log. An external alerting channel is out of scope for the capstone.
+
+### 11.5 Chosen Topology (decided 2026-12-11)
+
+| Part | Platform | Notes |
+|---|---|---|
+| **Frontend** | **Vercel** — Next.js (React, App Router, TypeScript) | Server components fetch the API on the server; client components handle the approval screen. `next.config` rewrites `/api/*` to the Render service, so the browser talks to one origin: the session cookie is first-party and CORS is not needed. Environment: `BACKEND_URL` (server-side only). No secret is ever exposed to the browser. Preview deployments per branch are fine; they point at the same backend, so they must not be given production credentials they do not need. |
+| **Backend** | **Render** — a Docker web service running FastAPI (`uvicorn`), on an instance with a **persistent disk** | One instance, always on (not a free instance, which sleeps, has no disk, and is too small for the 440 MB BGE model; use a plan with at least 2 GB of memory unless task 1.3's measurement says otherwise). The disk holds the SQLite file and the Chroma directory. Health check on `/healthz`. Secrets (LLM keys, `HASH_SECRET`, MCP URL, operator token) are Render environment variables. |
+| **Scheduler** | GitHub Actions cron, **calling the authenticated trigger endpoints on Render** | Replaces the earlier arrangement where the workflow ran the pipelines itself on a database restored from cache: that database is not the live one, so Support signals recorded on Render would never reach the weekly pulse. The workflow keeps its cron times, the gate script and the concurrency group, but it now asks the backend to run (`POST` with the operator token held as a GitHub secret) and polls the run status; the run itself, and its lock (`PIPELINE_RUN`), live on Render next to the data. Task 5.11 changes the workflows accordingly. |
+| **Google Docs / Gmail** | The existing Workspace MCP server, also on Render | Unchanged (ADR-7). |
+
+**Consequences**
+
+- **One database.** The response loop (questions, drafts, signals, explainers) and the weekly loop (pulses, reviews) must read and write the same database, or the cross-loop link (Phase 4) breaks. A Render disk attaches to **one** service, so the weekly run executes inside the web service (or the web service is the only writer); a separate Render cron job could not mount the disk. If the disk proves too constraining, the exit is Postgres on Render plus a hosted vector store (§11.4).
+- **Restarts and deploys.** A Render deploy replaces the instance and restarts it, so a run in progress is abandoned; the existing `abandoned` lock handling and catch-up cover it. Do not deploy on Mondays between 08:00 and 10:00 IST.
+- **Cold start.** The BGE model loads at startup (§11.4); `/healthz` should report ready only after it has loaded, so Render does not route traffic early.
+- **Two deploy pipelines.** The frontend and backend deploy independently, so the API contract (§10.4) is versioned: a breaking change ships the backend first with the old shape kept for one release. A contract test in CI compares the Next.js client types with the FastAPI OpenAPI schema.
+- **Region and latency.** Choose the Render region closest to the users (for example Singapore); Vercel serves the UI from its edge, and API calls go through the rewrite.
 
 ---
 
@@ -1164,7 +1185,7 @@ refusal_links:              # the exact pages used in refusals (must be on refus
 |---|---|---|---|
 | **Language & runtime** | Python 3.12 | — | 3.14 lacked wheels for chromadb/onnxruntime dependencies at setup time |
 | **Web framework** | FastAPI | Flask, Django | |
-| **Frontend** | **Undecided** | Server-rendered Jinja + HTMX, React/Next.js, Streamlit (prototype) | §18, decision 2 |
+| **Frontend** | **Next.js (React, App Router, TypeScript) on Vercel** | Server-rendered Jinja + HTMX, Streamlit (prototype) | **Decided 2026-12-11** (§18, decision 2; topology in §11.5) |
 | **Vector store** | ChromaDB, persistent, cosine space, caller-supplied embeddings (`src/core/vector_store.py`) | pgvector, Qdrant | Chroma never computes embeddings itself; the embedder supplies BGE vectors, and the collection records which model made them (§6.1) |
 | **Metadata store** | SQLite via SQLAlchemy 2 async + aiosqlite; schema managed by Alembic (`migrations/`, batch mode, named constraints) | PostgreSQL (production; §11.4) | |
 | **Embeddings** | BGE **`BAAI/bge-base-en-v1.5`**, 768 dimensions, run locally in the app process with FastEmbed (ONNX Runtime, no PyTorch). Vectors are L2-normalised. Queries carry BGE's retrieval instruction; chunks do not (§6.1). The model revision is pinned and its files are cached on the persistent volume. There is **no fallback model** | `bge-small-en-v1.5` (384-d, about a third of the size, weaker: the lighter option if the host is too small); `bge-m3` (multilingual, 1024-d, much larger); Gemini `gemini-embedding-2` (previous choice); sentence-transformers runtime | **Changed 2026-11-24** (ADR-11, §18 decision 11). **Not yet in code:** `src/core/llm.py` still embeds through Gemini or OpenAI, and `EMBEDDING_MODEL` still names `gemini-embedding-2`, until task 1.3. Changing model or dimension means re-embedding everything; the model guard (§6.1) enforces it |
@@ -1174,7 +1195,7 @@ refusal_links:              # the exact pages used in refusals (must be on refus
 | **PII detection** | Custom regex module (`src/core/pii.py`) | Presidio, spaCy NER (supplemental) | |
 | **Logging** | structlog, routed through the PII filter | | |
 | **Retries** | tenacity — 3 attempts, exponential backoff | | |
-| **Deployment** | Docker; platform **undecided** | Railway, Render, Cloud Run, Fly.io | Persistence and scheduler constraints in §11.4; §18, decision 3 |
+| **Deployment** | Backend: Docker on **Render** (web service + persistent disk). Frontend: **Vercel** | Railway, Cloud Run, Fly.io | **Decided 2026-12-11** (§18, decisions 2 and 3; topology in §11.5; constraints in §11.4) |
 | **Review fetching** | `google-play-scraper` | Backup JSON fallback (R1) | |
 
 ---
@@ -1386,6 +1407,19 @@ flowchart LR
 - No fallback: a model that fails to load stops ingestion and the Facts Agent.
 - Changing the model still means a full re-embed, which the model guard enforces.
 
+### ADR-12: Next.js on Vercel, FastAPI on Render
+
+**Context:** Phase 5 needed a frontend stack and a host (§18, decisions 2 and 3). The backend already exists as FastAPI with SQLite and a local Chroma store, and the scheduler ran on GitHub Actions against a database restored from cache.
+**Decision:** The interface is a Next.js (React, App Router, TypeScript) app on Vercel. The backend is a Docker web service on Render with a persistent disk. Next.js rewrites `/api/*` to Render, so the browser talks to one origin. GitHub Actions keeps the schedule but calls the authenticated trigger endpoints on Render.
+**Rationale:** A richer approval and traceability UI than server-rendered templates give cheaply, free preview deployments, and a frontend that can change without touching the backend. Render fits a single long-lived instance with a disk, which the SQLite, Chroma and in-memory BGE model need.
+**Consequences:**
+- Two deployables and one API contract: breaking changes ship backend first, and CI compares the client types with the OpenAPI schema.
+- First-party cookies through the rewrite, so no CORS and no cross-site cookie; but the operator token and any service credential must stay server-side (§10.3).
+- One database: a Render disk attaches to one service, so the weekly loop runs inside the web service, and the scheduler calls it rather than running its own copy (§11.5). Without this the Support signals would never reach the pulse.
+- Cost and size: an always-on paid instance with a disk and enough memory for the BGE model (§11.4); a free instance would sleep, lose its disk and run out of memory.
+- A Render deploy restarts the instance and abandons a running pipeline; lock expiry and catch-up cover it, and deploys are avoided on Monday mornings.
+- Escape hatch: Postgres on Render plus a hosted vector store if one disk or one instance becomes a limit.
+
 ---
 
 ## 18. Open Decisions
@@ -1395,8 +1429,8 @@ These need an owner's call. Each has a recommendation and the phase by which it 
 | # | Decision | Options | Recommendation | Needed by |
 |---|---|---|---|---|
 | 1 | ~~**Docs/Gmail transport**~~ | — | **Resolved 2026-12-03:** the Workspace MCP server (ADR-7); the direct-API stub is removed | — |
-| 2 | **Frontend stack** | Jinja + HTMX on FastAPI · React/Next.js · Streamlit | Jinja + HTMX — one deployable, enough for the six views | Start of Phase 5 |
-| 3 | **Hosting & persistence** | Railway/Render with a persistent volume + platform cron · Cloud Run + Postgres + Cloud Scheduler | Railway or Render with a volume and platform cron (§11.4) | Phase 5 |
+| 2 | ~~**Frontend stack**~~ | — | **Resolved 2026-12-11:** Next.js (React, App Router, TypeScript) on Vercel, talking to FastAPI through a same-origin rewrite (§11.5). Costs: two deployables, an API contract to keep stable, and cookie and CSRF handling across them (§10.3) | — |
+| 3 | ~~**Hosting & persistence**~~ | — | **Resolved 2026-12-11:** Render web service with a persistent disk for the backend, Vercel for the frontend; GitHub Actions cron calls the trigger endpoints on Render so the weekly loop and the response loop share one database (§11.5). Postgres plus a hosted vector store stays the exit if the single disk becomes a limit | — |
 | 4 | ~~**Gemini SDK & models**~~ | — | **Resolved 2026-11-21:** migrated to `google-genai`; `gemini-3.6-flash` + `gemini-embedding-2` (768). A live call is still needed to confirm. *The embedding part is superseded by decision 11 (2026-11-24).* | — |
 | 5 | ~~**Statement / capital-gains download steps**~~ | — | **Resolved 2026-11-24 by spike 1.0** ([source-mapping.md §6](source-mapping.md#6-help-articles-arch-18-decision-5)): absent from all scheme pages. Statement steps come from two Groww help articles (`document_type: help_article`, added once the 1.2 parser supports them). MF capital-gains download steps stay "not covered": the only Groww article renders no server-side content | — |
 | 6 | **Fee explainer placement** | Same Doc append after the pulse · separate Doc | Same append; the 250-word cap applies to the pulse section only | Phase 2 |

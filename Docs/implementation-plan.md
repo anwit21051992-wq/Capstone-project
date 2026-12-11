@@ -695,39 +695,70 @@ Each change below is applied in the task it names.
 
 **Goal:** Build the full web interface, integrate all backend components, deploy the system, and configure production scheduling.
 
+### Design source (added 2026-12-11)
+
+The visual design is the Google Stitch export in `stitch_groww_intelligence_loop_dashboard/` (it contains a second folder of the same name; the files are in the inner one). The Next.js app (task 5.0) is built **from** these files; they are a reference, not code to ship.
+
+| What the export holds | Notes for the build |
+|---|---|
+| `groww_loop_design_system.md` | The source of the design tokens: colours (primary `#006B51`, background `#F8F9FA`, status colours with `-container` variants), Inter for text and Source Code Pro for IDs and URLs, 8px grid, 1px hairline borders. Turn it into the Tailwind theme and CSS variables once (task 5.0), never per page. |
+| 8 static pages, one `code.html` each: `login`, `home`, `home_empty_state`, `queue`, `weekly_pulse`, `explainers`, `sources`, `alerts_states_component_sheet` | Tailwind via the CDN, Inter and Material Symbols from Google Fonts, plain JavaScript. Port to React components; do not copy the CDN script, the inline handlers (`onclick`, `openSourceModal`) or the per-page copies of the sidebar and top bar. |
+| **No separate approval page** | The approval screen is the right-hand pane of `queue/code.html` (approve, edit, reject, refine, conflict banner, disabled-approve reason). Task 5.4 builds it as its own component and route (`/queue/[questionId]`), so it also works as a full page. |
+
+**Where the mockups differ from the product (do not port these):**
+
+1. **All content is placeholder.** Questions, counts, quotes, review IDs and the fictional SEBI circular are invented, and the links point at `internal.groww.in` URLs that do not exist. Every value comes from the API (arch §10.4); every source link comes from the source registry. Nothing fictional ships, and no mock figure ever appears as if it were real.
+2. **Navigation.** The Explainers and Sources sidebar items open a source modal in the mockup; they must be real routes (`/explainers`, `/sources`). The links between pages (`../home/Home.html`) become Next.js `<Link>` routes.
+3. **Roles.** The mockup shows one signed-in user. Buttons the role cannot use (retire for non-admins, the pulse run for support agents) are hidden or disabled with a reason, and the API still enforces it (arch §10.3).
+4. **Behaviour not in a static page:** the Idempotency-Key and CSRF handling, the stale-version `409` flow, the refine cap of 5 rounds, the "approval blocked" reasons (`unsendable`, `explainer_retired`, `no_reply`) and the polling or refresh of the queue.
+
+**Screen map**
+
+| Design file | Route | Tasks | Data |
+|---|---|---|---|
+| `login` | `/login` | 5.1 | session endpoint |
+| `home`, `home_empty_state` | `/` | 5.2, 5.15 | `/api/queue` count, open signals count, `POST /api/questions` |
+| `queue` (left list) | `/queue` | 5.3 | `/api/queue` with draft type, priority, reviewer status, canonical id and `canonical_active` |
+| `queue` (right pane) | `/queue/[questionId]` | 5.4, 5.9 | `/api/drafts/{id}` (draft, `canonical` block, lineage, actions), approve, edit, reject, refine |
+| `weekly_pulse` | `/pulse` | 5.5, 5.8 | pulses, `/api/pulses/{id}/signals`, run trigger and run log |
+| `explainers` | `/explainers` | 5.7 | `/api/explainers`, retire |
+| `sources` | `/sources` | 5.6 | source registry and last-checked dates |
+| `alerts_states_component_sheet` | shared components | 5.15 | alert banner, toasts, empty states, skeletons, the 409 dialog, the "needs a human" card |
+
 ### Tasks
 
 #### Interface
 
 | # | Task | Description | Deliverable |
 |---|---|---|---|
-| 5.0 | **Frontend stack decision** | Settle arch §18 decision 2 (recommended: Jinja + HTMX served by FastAPI). | Decision recorded in the architecture |
-| 5.1 | **Application shell** | Build the app shell with navigation, login and the global disclaimer ("Facts-only. No investment advice.") on every screen. | App shell component |
-| 5.2 | **Landing view** | Welcome message + 3 example questions. Clean, minimal design. | Landing page |
-| 5.3 | **Queue view** | Display incoming questions (redacted), draft reply, citation, routing note, Pattern signal, reviewer flags, canonical answer used, draft type and version history. Actions: approve, edit, reject, refine (with agent re-run logging). | Queue page |
-| 5.4 | **Approval screen** | Show each draft exactly as it will be sent, with citation, routing note, reviewer status. The approve button is disabled when code checks fail and shows why. One click = one reply. Approve / edit / reject. | Approval page |
-| 5.5 | **Weekly pulse view** | Top 3 of ≤5 themes, counts with windows, review IDs, quotes, action ideas, support-sourced signals, run status, `other` share, taxonomy version. Manual trigger button. Run log and alerts. | Pulse page |
-| 5.6 | **Sources panel** | Every factual claim, its source URL, document type, last-checked date. Clickable source links (new tab). | Sources panel |
-| 5.7 | **Canonical explainers view** | List active fee explainers with sources, last-checked dates, offered and reuse counts. View and retire actions (admin; warns if pending drafts use the explainer). | Explainers page |
+| 5.0 | **Frontend stack decision** | **Decided 2026-12-11:** Next.js (React, App Router, TypeScript) on Vercel; arch §18 decision 2 and §11.5. **Design: the Stitch export** (see "Design source" above). This task now scaffolds the app: a `frontend/` directory in this repository, **Tailwind configured from `groww_loop_design_system.md`** (one theme file for the colours, fonts, spacing and radius; Inter and Source Code Pro through `next/font`, Material Symbols as a local icon set rather than the Google Fonts link), shared layout components cut out of the mockups (sidebar, top bar, footer disclaimer, status chip, priority chip, canonical badge, source link, empty state), a typed API client generated from the FastAPI OpenAPI schema, `next.config` rewrites of `/api/*` to `BACKEND_URL` (so the session cookie is first-party and CORS is not needed), a server-only environment for any service credential, and a CI check that the client types match the backend schema. No operator token in the browser or in any `NEXT_PUBLIC_` variable. | Frontend scaffold + contract check |
+| 5.1 | **Application shell** | Build the app shell with navigation, login and the global disclaimer ("Facts-only. No investment advice.") on every screen, to the `login` design and the sidebar, top bar and footer strip shared by every mockup (the queue badge shows the live count): a root layout in the Next.js app, with login against the FastAPI session endpoint, route protection in middleware, and CSRF and Idempotency-Key handled in the API client. | App shell component |
+| 5.2 | **Landing view** | Welcome message + 3 example questions. Clean, minimal design. To the `home` and `home_empty_state` designs, with real counts for waiting questions and open signals. | Landing page |
+| 5.3 | **Queue view** | To the `queue` design (left list, filters by status, priority and draft type). Display incoming questions (redacted), draft reply, citation, routing note, Pattern signal, reviewer flags, canonical answer used, draft type and version history. Actions: approve, edit, reject, refine (with agent re-run logging). | Queue page |
+| 5.4 | **Approval screen** | To the right-hand pane of the `queue` design, built as its own component and route. Show each draft exactly as it will be sent, with citation, routing note, reviewer status. The approve button is disabled when code checks fail and shows why. One click = one reply. Approve / edit / reject. | Approval page |
+| 5.5 | **Weekly pulse view** | To the `weekly_pulse` design. Top 3 of ≤5 themes, counts with windows, review IDs, quotes, action ideas, support-sourced signals, run status, `other` share, taxonomy version. Manual trigger button. Run log and alerts. | Pulse page |
+| 5.6 | **Sources panel** | To the `sources` design, from the source registry and never from sample rows. Every factual claim, its source URL, document type, last-checked date. Clickable source links (new tab). | Sources panel |
+| 5.7 | **Canonical explainers view** | To the `explainers` design. List active fee explainers with sources, last-checked dates, offered and reuse counts. View and retire actions (admin; warns if pending drafts use the explainer). | Explainers page |
 | 5.8 | **Clickable traceability** | Every count and claim is clickable through to review IDs or source URL. | Cross-linking throughout |
 | 5.9 | **Refinement UX** | Refinement input shows which agents will re-run. Each round's log is visible. Cap at 5 rounds with clear feedback. | Refinement flow |
-| 5.15 | **Alerts banner & empty states** | Unacknowledged `ALERT` rows appear as a banner; every view has an empty state (edge-case 5.1). | Components |
-| 5.16 | **UI regression tests** | Automated check that the disclaimer renders on every route (edge-case 5.3), plus golden-path tests for approve, edit, reject and refine. | Test suite |
+| 5.15 | **Alerts banner & empty states** | Unacknowledged `ALERT` rows appear as a banner; every view has an empty state (edge-case 5.1). Built from the `alerts_states_component_sheet` design: banner variants, toasts, skeletons, the stale-draft conflict dialog and the "needs a human" card. | Components |
+| 5.16 | **UI regression tests** | Automated check that the disclaimer renders on every route (edge-case 5.3), plus golden-path tests for approve, edit, reject and refine. **Added 2026-12-11:** a check that no placeholder from the Stitch export ships (no `internal.groww.in` link, no hard-coded sample question, count or review ID in the built pages), accessibility checks on each route (contrast, focus, labels; the design aims at WCAG AA), and a visual comparison of each screen against its mockup with a stated tolerance. | Test suite |
 
 #### Deployment & Scheduling
 
 | # | Task | Description | Deliverable |
 |---|---|---|---|
-| 5.10 | **Dockerise** | Create `Dockerfile` and `docker-compose.yml` for the full stack (web server, vector store, metadata store, scheduler), with mounted volumes for SQLite and Chroma. | Docker config |
-| 5.11 | **Production scheduler** | (1) Ingestion — Monday 08:00 IST; (2) Weekly loop — Monday 09:00 IST. Use an in-process scheduler only on an always-on instance; otherwise use the platform's cron to call the trigger endpoints (arch §11.4). Catch-up and `missed` handling (arch §11.3). | Scheduler config |
+| 5.10 | **Dockerise** | Create the backend `Dockerfile` (FastAPI, `uvicorn`, BGE model files fetched at build or first start onto the disk, `/healthz` ready only after the model loads) and a `docker-compose.yml` that runs the backend with mounted volumes for SQLite and Chroma, and the Next.js app in dev mode for local use. The frontend is not containerised for production: Vercel builds it. | Docker config |
+| 5.11 | **Production scheduler** | (1) Ingestion — Monday 08:00 IST; (2) Weekly loop — Monday 09:00 IST. **Decided 2026-12-11:** keep the GitHub Actions cron, the gate script and the concurrency group, but change what they do: instead of running the pipelines on a database restored from cache, they call the authenticated trigger endpoints on the Render backend and poll the run status, so the weekly loop reads the same database the response loop writes (arch §11.5). A GitHub secret holds the operator token and the backend URL. The run and its `PIPELINE_RUN` lock live on Render; a deploy during a run abandons it and catch-up reruns it. Catch-up and `missed` handling (arch §11.3). Update the existing workflows (tasks 1.12 and 2.13) and remove the cache restore of the app database once the endpoints are in place. | Scheduler config |
 | 5.12 | **Environment config** | Externalise all secrets (LLM keys, Google credentials, `HASH_SECRET`, user config) into environment variables. Update `.env.example`; CI fails if it contains anything that looks like a real key (edge-case 5.9). | Env config |
-| 5.13 | **Deploy** | Settle arch §18 decision 3, then deploy with persistent storage (volume, or Postgres plus a hosted vector store). Verify the system is accessible and the scheduler fires. | Running deployment |
-| 5.14 | **Smoke test** | End-to-end on the deployed instance: log in, submit a question, get a draft, approve it; trigger a weekly run, verify the Doc append and Gmail draft; restart the container and verify data persists. | Smoke test report |
+| 5.13 | **Deploy** | **Backend on Render:** a Docker web service on a paid, always-on plan with a persistent disk (at least 2 GB of memory for the BGE model unless task 1.3 shows less is enough), health check `/healthz`, secrets as environment variables, one instance only. **Frontend on Vercel:** the `frontend/` project with `BACKEND_URL` pointing at Render. Add the production Vercel domain to the backend's allowed hosts and cookie settings (`Secure`, `HttpOnly`, `SameSite=Lax`). Verify the system is accessible, the cookie works through the rewrite, and the scheduler fires. | Running deployment |
+| 5.14 | **Smoke test** | End-to-end on the deployed instance (the Vercel URL, not the Render one): log in, submit a question, get a draft, approve it; trigger a weekly run, verify the Doc append and Gmail draft and that a support signal recorded on Render appears in the pulse; restart the Render service and verify data persists. | Smoke test report |
 | 5.17 | **Backups** | Nightly copy of the SQLite file and Chroma directory to a second location, with a tested restore. | Backup job + restore note |
 
 ### Acceptance Criteria
 
 - [ ] Disclaimer appears on every screen (automated test).
+- [ ] Every screen in the Stitch export is built, uses the shared theme from the design system file, and ships no placeholder content or `internal.groww.in` link (automated check).
 - [ ] Landing view shows 3 example questions.
 - [ ] Queue view displays all draft metadata and supports all 4 actions.
 - [ ] Approval is atomic: one click = one reply, no side effects.
@@ -736,8 +767,10 @@ Each change below is applied in the task it names.
 - [ ] Canonical explainers can be viewed and retired.
 - [ ] All counts and claims are clickable through to their source.
 - [ ] Every page and API route except `/healthz` requires login.
-- [ ] System runs in Docker locally.
-- [ ] Deployed instance is accessible, data survives a restart, and the scheduler fires on time in IST.
+- [ ] Backend runs in Docker locally, and the Next.js app runs against it with the `/api/*` rewrite.
+- [ ] The browser never calls the Render URL directly and no service credential reaches the browser (checked in the built bundle and in the network log).
+- [ ] The frontend client types match the backend OpenAPI schema (CI check).
+- [ ] Deployed instance (Vercel frontend, Render backend) is accessible, data survives a Render restart, and the scheduler fires on time in IST and reaches the live database.
 - [ ] End-to-end smoke test passes on deployment.
 
 ### Edge Cases That Must Have Tests
@@ -749,7 +782,7 @@ Each change below is applied in the task it names.
 | Depends on | From |
 |---|---|
 | All backend functionality | Phases 1–4 |
-| Frontend, hosting and retention decisions | Arch §18, decisions 2, 3, 10 |
+| Frontend and hosting decided 2026-12-11 (Next.js on Vercel, FastAPI on Render); retention decision | Arch §18, decisions 2, 3 (resolved), 10 |
 
 ---
 
@@ -960,13 +993,14 @@ flowchart TD
 | R7 | **Composer produces advice despite guardrails** | Low | High — compliance breach | Triple-layer defence (code patterns → Compliance Agent → Reviewer). Edits re-validated. Adversarial test suite (evaluation 6.9). Reviewer never sees conversation history (arch §9.2). |
 | R8 | **Phase 2 and Phase 3 integration issues** | Medium | Medium — delays Phase 4 | Shared contracts and taxonomy defined up front (task 0.15). Integration tests in Phase 4. |
 | R9 | **Return/advice patterns block legitimate fee facts** ("1%", "redeem") | High if implemented literally | High — core answers blocked, or rules loosened ad hoc | Fee-% rule and recommendation-form advice patterns (arch §9.1); positive **and** negative tests (3.4). |
-| R10 | **Hosting kills the scheduler or loses data** (scale-to-zero, ephemeral disk) | Medium | High — missed Mondays, lost corpus/drafts | Platform cron or an always-on instance; persistent volume or Postgres; catch-up runs; backups (arch §11.4; 5.11, 5.13, 5.17). |
+| R10 | **Hosting kills the scheduler or loses data** (scale-to-zero, ephemeral disk) | Medium | High — missed Mondays, lost corpus/drafts | Platform cron or an always-on instance; persistent volume or Postgres; catch-up runs; backups (arch §11.4; 5.11, 5.13, 5.17). **Updated 2026-12-11:** Render with a paid always-on instance and a disk; GitHub Actions calls the trigger endpoints; no deploys on Monday mornings (arch §11.5, ADR-12). |
 | R11 | **Gemini SDK end-of-life / model retirement** | Medium (chat model only, since embeddings moved to local BGE) | Medium — breakage | Migrated before Phase 1 (0.14); pin model IDs. Embeddings no longer depend on a hosted model's lifetime (arch ADR-11). |
 | R12 | **"Via MCP" requirement vs. the direct API** | Medium | Medium — M2 graded as incomplete | **Closed 2026-12-03:** Docs and Gmail run through the Workspace MCP server (ADR-7). |
 | R13 | **A required topic is missing from the corpus** (download steps) | High | Medium — Phase 1 acceptance fails | Source spike (1.0); add Groww help pages via the registry (arch §18, decision 5). |
 | R14 | **No authentication → approval actor unverifiable** | Certain if not addressed | High — audit requirement unmet | Auth in Phase 3 (3.17), not deferred to the UI phase. |
 | R15 | **Local embedding runtime doesn't fit** (model download, memory, cold start, a native library blocked on the dev machine) | Medium (`bge-base-en-v1.5` is roughly 440 MB) | Medium — ingestion and the Facts Agent can't run | Spike at the start of 1.3. ONNX via FastEmbed (no PyTorch). Pin and pre-fetch the model files. `bge-small-en-v1.5` (384-d, roughly 130 MB) as the lighter option if the host is too small: a deliberate switch with a full re-embed. |
 | R16 | **English-only embeddings vs. Hinglish questions** | Medium | Medium — more "not covered" answers (fails safe, never a wrong answer) | Golden set includes Hinglish paraphrases (1.13). If recall is poor, evaluate `bge-m3` (multilingual, 1024-d, much larger). |
+| R17 | **Split deployment drifts or leaks** (Vercel and Render deploy separately; a free Render tier sleeps and has no disk; a secret in the browser bundle) | Medium | High — broken UI after a backend change, lost data, or an exposed token | Always-on paid Render instance with a disk; client types checked against the OpenAPI schema in CI; service credentials only in server-side Next.js code and checked in the built bundle (5.0, 5.13; arch §11.5, ADR-12). |
 
 ---
 
