@@ -1,0 +1,383 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Home (Empty State) — Groww Support &amp; Product Intelligence Loop</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#006B51',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E6F4F0',
+        'light-on-primary-container': '#004D3A',
+        'light-secondary': '#475569',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F1F5F9',
+        'light-on-secondary-container': '#1E293B',
+        'light-background': '#F8F9FA',
+        'light-on-background': '#0F172A',
+        'light-surface': '#F8F9FA',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F5F9',
+        'light-surface-container': '#E2E8F0',
+        'light-surface-container-high': '#CBD5E1',
+        'light-on-surface': '#0F172A',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E2E8F0',
+        'light-success': '#15803D',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#ECFDF5',
+        'light-on-success-container': '#065F46',
+        'light-warning': '#B45309',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFFBEB',
+        'light-on-warning-container': '#92400E',
+        'light-error': '#B91C1C',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEF2F2',
+        'light-on-error-container': '#991B1B',
+        'light-info': '#1D4ED8',
+        'light-on-info': '#FFFFFF',
+        'light-info-container': '#EFF6FF',
+        'light-on-info-container': '#1E40AF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex bg-light-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Mobile/Tablet Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-light-on-surface/30 z-30 hidden lg:hidden" onclick="toggleSidebar(false)"></div>
+
+    <!-- Left Sidebar Navigation -->
+    <aside id="app-sidebar" aria-label="Primary navigation" class="fixed inset-y-0 left-0 z-40 w-60 min-h-[1024px] bg-light-surface-container-lowest border-r border-light-outline-variant flex flex-col justify-between transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-surface-enter ease-surface-enter" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <!-- Brand Header -->
+        <div class="h-16 px-gutter-lg flex items-center justify-between border-b border-light-outline-variant">
+          <a href="../home/Home.html" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-sm">
+            <span class="w-7 h-7 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sync_alt</span>
+            </span>
+            <span class="font-headline text-title-md text-light-on-surface">Groww Loop</span>
+          </a>
+          <button type="button" class="lg:hidden p-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary" aria-label="Close navigation" onclick="toggleSidebar(false)">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="p-gutter-md flex flex-col gap-gutter-xs">
+          <a href="../home/Home.html" aria-current="page" class="flex items-center justify-between px-gutter-sm py-gutter-sm min-h-[40px] rounded bg-light-primary-container text-light-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">home</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Home</span>
+            </span>
+          </a>
+
+          <a href="../queue/Queue.html" class="flex items-center justify-between px-gutter-sm py-gutter-sm min-h-[40px] rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">inbox</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Queue</span>
+            </span>
+            <!-- COMPONENT: badge-numeric -->
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center px-gutter-sm py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container tabular-nums">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">0</span>
+            </span>
+          </a>
+
+          <a href="../weekly-pulse/WeeklyPulse.html" class="flex items-center justify-between px-gutter-sm py-gutter-sm min-h-[40px] rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">monitoring</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Weekly Pulse</span>
+            </span>
+          </a>
+
+          <a href="#explainers" onclick="openSourceModal(&#39;Fee Explainers Library&#39;, &#39;EXP-INDEX&#39;, &#39;https://internal.groww.in/loop/explainers&#39;, &#39;Approved facts-only templates for exit loads, 0.005% stamp duty, and TER disclosures.&#39;); return false;" class="flex items-center justify-between px-gutter-sm py-gutter-sm min-h-[40px] rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu_book</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Explainers</span>
+            </span>
+          </a>
+
+          <a href="#sources" onclick="openSourceModal(&#39;Compliance &amp; Review Sources&#39;, &#39;SRC-INDEX&#39;, &#39;https://internal.groww.in/loop/sources&#39;, &#39;Connected feeds: SEBI Fee Circulars, AMC SID/KIM schedules, Zendesk Support Queue, and Play Store / App Store reviews.&#39;); return false;" class="flex items-center justify-between px-gutter-sm py-gutter-sm min-h-[40px] rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">verified_user</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Sources</span>
+            </span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Bottom User Identity & Sign Out -->
+      <div class="p-gutter-md border-t border-light-outline-variant flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="w-8 h-8 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center shrink-0">
+            <span class="font-label text-label-md">AR</span>
+          </div>
+          <div class="min-w-0 flex flex-col">
+            <span class="font-label text-label-lg text-light-on-surface truncate">Ananya Rao</span>
+            <span class="inline-flex items-center w-fit px-1.5 py-0.5 rounded-sm bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Support agent</span>
+          </div>
+        </div>
+        <button type="button" class="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-1.5 min-h-[36px] rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
+          <span class="font-label text-label-md" data-design-text-token="label-md">Sign out</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Top Bar -->
+      <header class="h-16 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-md sticky top-0 z-20">
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" class="lg:hidden p-2 -ml-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary" aria-label="Open navigation" onclick="toggleSidebar(true)">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+          <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Home</h1>
+        </div>
+
+        <!-- Global Alert Banner Slot -->
+        <div id="global-alert-slot" role="status" class="hidden md:flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded bg-light-info-container text-light-on-info-container border border-light-outline-variant max-w-xl">
+          <span class="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">info</span>
+          <span class="font-label text-label-md truncate">
+            SEBI circular <a href="#circular" onclick="openSourceModal(&#39;SEBI Circular IMD/DF2/2026-14&#39;, &#39;SEBI-2026-14&#39;, &#39;https://sebi.gov.in/legal/circulars/2026/imd-df2-14&#39;, &#39;Updated disclosure format for exit-load slabs on switch and STP redemptions.&#39;); return false;" class="font-mono text-mono-sm text-light-primary hover:underline">IMD/DF2/2026-14</a> synced — all fee schedules up to date.
+          </span>
+        </div>
+
+        <!-- System Status Dot -->
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <!-- COMPONENT: badge-dot -->
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="All systems operational" class="inline-block w-2.5 h-2.5 rounded-full bg-light-success"></span>
+          <span class="hidden sm:inline font-label text-label-md text-light-on-surface-variant">Systems operational</span>
+        </div>
+      </header>
+
+      <!-- Scrollable Workspace Body -->
+      <main class="flex-1 p-gutter-lg max-w-[960px] w-full mx-auto flex flex-col gap-gutter-lg">
+        <!-- Welcome Heading & Tool Explanation -->
+        <section aria-label="Welcome" class="flex flex-col gap-gutter-xs">
+          <h2 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Welcome back, Ananya</h2>
+          <p class="font-body text-body-lg text-light-on-surface-variant max-w-prose" data-design-text-token="body-lg">
+            Draft facts-only answers to mutual-fund fee questions and track weekly app-review signals in one auditable workspace.
+          </p>
+        </section>
+
+        <!-- Try a Question Card -->
+        <section aria-labelledby="try-question-heading" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm flex-wrap">
+            <h3 id="try-question-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Try a question</h3>
+            <span class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-light-info-container text-light-on-info-container">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">info</span>
+              <span class="font-label text-label-sm">Facts-only fee schedules</span>
+            </span>
+          </div>
+
+          <!-- Three Clickable Example Questions -->
+          <div class="flex flex-wrap gap-gutter-sm" role="group" aria-label="Example questions">
+            <button type="button" onclick="selectExampleQuestion(&#39;What is the exit load on HDFC Mid Cap?&#39;)" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:border-light-primary hover:bg-light-primary-container/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change text-left">
+              <span class="material-symbols-outlined text-[16px] text-light-primary shrink-0" aria-hidden="true">help_outline</span>
+              <span class="font-label text-label-md" data-design-text-token="label-md">What is the exit load on HDFC Mid Cap?</span>
+            </button>
+
+            <button type="button" onclick="selectExampleQuestion(&#39;Is there a fee to redeem early?&#39;)" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:border-light-primary hover:bg-light-primary-container/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change text-left">
+              <span class="material-symbols-outlined text-[16px] text-light-primary shrink-0" aria-hidden="true">help_outline</span>
+              <span class="font-label text-label-md" data-design-text-token="label-md">Is there a fee to redeem early?</span>
+            </button>
+
+            <button type="button" onclick="selectExampleQuestion(&#39;What does the expense ratio mean?&#39;)" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:border-light-primary hover:bg-light-primary-container/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change text-left">
+              <span class="material-symbols-outlined text-[16px] text-light-primary shrink-0" aria-hidden="true">help_outline</span>
+              <span class="font-label text-label-md" data-design-text-token="label-md">What does the expense ratio mean?</span>
+            </button>
+          </div>
+
+          <!-- Question Input Box -->
+          <form onsubmit="submitQuestion(event)" class="flex flex-col gap-gutter-sm">
+            <label for="question-input" class="sr-only">Ask a mutual-fund fee question</label>
+            <textarea id="question-input" rows="3" placeholder="Ask about exit loads, stamp duty, or expense ratios..." class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md font-body text-body-lg text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary"></textarea>
+
+            <div class="flex items-center justify-between gap-gutter-md flex-wrap">
+              <p class="flex items-center gap-1.5 font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">
+                <span class="material-symbols-outlined text-[16px] text-light-outline shrink-0" aria-hidden="true">shield</span>
+                <span>Personal details are removed before processing.</span>
+              </p>
+
+              <button type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm min-h-[40px] rounded bg-light-primary text-light-on-primary hover:bg-light-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Submit question</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Two Summary Cards (Empty State Variant) -->
+        <section aria-label="Workspace summary empty state" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-stretch">
+          <!-- Summary Card 1: Waiting for review: 0 -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">
+                Waiting for review: <span class="text-light-on-surface-variant tabular-nums">0</span>
+              </h3>
+              <span class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-light-success-container text-light-on-success-container">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+                <span class="font-label text-label-sm">All clear</span>
+              </span>
+            </div>
+
+            <div class="py-gutter-md px-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant flex flex-col items-center justify-center text-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-[24px] text-light-outline" aria-hidden="true">inbox</span>
+              <p class="font-body text-body-md text-light-on-surface-variant">No fee drafts waiting right now—new customer questions will appear here automatically.</p>
+            </div>
+          </article>
+
+          <!-- Summary Card 2: Open support signals: 0 -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">
+                Open support signals: <span class="text-light-on-surface-variant tabular-nums">0</span>
+              </h3>
+              <span class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-light-success-container text-light-on-success-container">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+                <span class="font-label text-label-sm">Up to date</span>
+              </span>
+            </div>
+
+            <div class="py-gutter-md px-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant flex flex-col items-center justify-center text-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-[24px] text-light-outline" aria-hidden="true">monitoring</span>
+              <p class="font-body text-body-md text-light-on-surface-variant">No open support signals this week—check Weekly Pulse on Monday at 08:00 IST.</p>
+            </div>
+          </article>
+        </section>
+      </main>
+
+      <!-- Slim Always-Visible Compliance Footer -->
+      <footer class="h-9 bg-light-surface-container-lowest border-t border-light-outline-variant px-gutter-lg flex items-center justify-between shrink-0">
+        <span class="font-label text-label-sm text-light-on-surface-variant">Facts-only. No investment advice.</span>
+        <span class="font-mono text-mono-sm text-light-outline">Groww Loop v2.4</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Source Inspector Modal -->
+  <div id="source-modal" role="dialog" aria-modal="true" aria-labelledby="source-modal-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-light-on-surface/40 p-gutter-md">
+    <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm max-w-lg w-full p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-start justify-between gap-gutter-sm">
+        <div class="flex flex-col gap-1">
+          <span id="source-modal-id" class="font-mono text-mono-sm text-light-primary"></span>
+          <h3 id="source-modal-title" class="font-headline text-headline-md text-light-on-surface"></h3>
+        </div>
+        <button type="button" onclick="closeSourceModal()" aria-label="Close source inspector" class="p-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <p id="source-modal-excerpt" class="font-body text-body-md text-light-on-surface-variant bg-light-surface-container-low p-gutter-md rounded border border-light-outline-variant"></p>
+      <div class="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+        <span id="source-modal-url" class="font-mono text-mono-sm text-light-outline truncate"></span>
+        <button type="button" onclick="closeSourceModal()" class="px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleSidebar(open) {
+      var sidebar = document.getElementById('app-sidebar');
+      var backdrop = document.getElementById('sidebar-backdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function openSourceModal(title, id, url, excerpt) {
+      document.getElementById('source-modal-title').textContent = title;
+      document.getElementById('source-modal-id').textContent = id;
+      document.getElementById('source-modal-url').textContent = url;
+      document.getElementById('source-modal-excerpt').textContent = excerpt;
+      var modal = document.getElementById('source-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSourceModal() {
+      var modal = document.getElementById('source-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function selectExampleQuestion(text) {
+      var input = document.getElementById('question-input');
+      input.value = text;
+      input.focus();
+    }
+
+    function submitQuestion(e) {
+      e.preventDefault();
+      var input = document.getElementById('question-input');
+      if (!input.value.trim()) {
+        input.focus();
+      }
+    }
+  </script>
+
+
+</body></html>

@@ -1,0 +1,404 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sources — Groww Support &amp; Product Intelligence Loop</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#006B51',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E6F4F0',
+        'light-on-primary-container': '#004D3A',
+        'light-secondary': '#475569',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F1F5F9',
+        'light-on-secondary-container': '#1E293B',
+        'light-background': '#F8F9FA',
+        'light-on-background': '#0F172A',
+        'light-surface': '#F8F9FA',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F5F9',
+        'light-surface-container': '#E2E8F0',
+        'light-surface-container-high': '#CBD5E1',
+        'light-on-surface': '#0F172A',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E2E8F0',
+        'light-success': '#15803D',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#ECFDF5',
+        'light-on-success-container': '#065F46',
+        'light-warning': '#B45309',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFFBEB',
+        'light-on-warning-container': '#92400E',
+        'light-error': '#B91C1C',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEF2F2',
+        'light-on-error-container': '#991B1B',
+        'light-info': '#1D4ED8',
+        'light-on-info': '#FFFFFF',
+        'light-info-container': '#EFF6FF',
+        'light-on-info-container': '#1E40AF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex bg-light-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Mobile/Tablet Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-light-on-surface/30 z-30 hidden lg:hidden" onclick="toggleSidebar(false)"></div>
+
+    <!-- Left Sidebar Navigation -->
+    <aside id="app-sidebar" aria-label="Primary navigation" class="fixed inset-y-0 left-0 z-40 w-60 min-h-[1024px] bg-light-surface-container-lowest border-r border-light-outline-variant flex flex-col justify-between transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-surface-enter ease-surface-enter" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <!-- Brand Header -->
+        <div class="h-16 px-gutter-lg flex items-center justify-between border-b border-light-outline-variant">
+          <a href="../home/Home.html" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-sm">
+            <span class="w-7 h-7 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sync_alt</span>
+            </span>
+            <span class="font-headline text-title-md text-light-on-surface">Groww Loop</span>
+          </a>
+          <button type="button" class="lg:hidden p-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary" aria-label="Close navigation" onclick="toggleSidebar(false)">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="p-gutter-md flex flex-col gap-gutter-xs">
+          <a href="../home/Home.html" class="flex items-center justify-between px-gutter-sm py-gutter-sm min-h-[40px] rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">home</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Home</span>
+            </span>
+          </a>
+
+          <a href="../queue/Queue.html" class="flex items-center justify-between px-gutter-sm py-gutter-sm min-h-[40px] rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">inbox</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Queue</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center px-gutter-sm py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container tabular-nums">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">14</span>
+            </span>
+          </a>
+
+          <a href="../weekly-pulse/WeeklyPulse.html" class="flex items-center justify-between px-gutter-sm py-gutter-sm min-h-[40px] rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">monitoring</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Weekly Pulse</span>
+            </span>
+          </a>
+
+          <a href="../explainers/Explainers.html" class="flex items-center justify-between px-gutter-sm py-gutter-sm min-h-[40px] rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu_book</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Explainers</span>
+            </span>
+          </a>
+
+          <a href="../sources/Sources.html" aria-current="page" class="flex items-center justify-between px-gutter-sm py-gutter-sm min-h-[40px] rounded bg-light-primary-container text-light-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified_user</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Sources</span>
+            </span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Bottom User Identity & Sign Out -->
+      <div class="p-gutter-md border-t border-light-outline-variant flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="w-8 h-8 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center shrink-0">
+            <span class="font-label text-label-md">AR</span>
+          </div>
+          <div class="min-w-0 flex flex-col">
+            <span class="font-label text-label-lg text-light-on-surface truncate">Ananya Rao</span>
+            <span class="inline-flex items-center w-fit px-1.5 py-0.5 rounded-sm bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Support agent</span>
+          </div>
+        </div>
+        <button type="button" class="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-1.5 min-h-[36px] rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
+          <span class="font-label text-label-md" data-design-text-token="label-md">Sign out</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Top Bar -->
+      <header class="h-16 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-md sticky top-0 z-20">
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" class="lg:hidden p-2 -ml-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary" aria-label="Open navigation" onclick="toggleSidebar(true)">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+          <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Sources</h1>
+        </div>
+
+        <!-- Global Alert Banner Slot -->
+        <div id="global-alert-slot" role="status" class="hidden md:flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded bg-light-info-container text-light-on-info-container border border-light-outline-variant max-w-xl">
+          <span class="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">info</span>
+          <span class="font-label text-label-md truncate">
+            SEBI circular <span class="font-mono text-mono-sm text-light-primary">IMD/DF2/2026-14</span> synced — 3 queued drafts updated.
+          </span>
+        </div>
+
+        <!-- System Status Dot -->
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="All systems operational" class="inline-block w-2.5 h-2.5 rounded-full bg-light-success"></span>
+          <span class="hidden sm:inline font-label text-label-md text-light-on-surface-variant">Systems operational</span>
+        </div>
+      </header>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 p-gutter-lg max-w-[1200px] w-full mx-auto flex flex-col gap-gutter-md">
+        <!-- Search & Filter by Document Type -->
+        <section aria-label="Search and filter sources" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md shadow-sm flex items-center justify-between gap-gutter-md flex-wrap">
+          <div class="flex items-center gap-gutter-md flex-wrap flex-1 min-w-[260px]">
+            <div class="relative flex-1 max-w-sm min-w-[220px]">
+              <span class="material-symbols-outlined text-[18px] text-light-outline absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
+              <input id="source-search" type="search" oninput="filterSources()" placeholder="Search scheme, page name, or URL..." class="w-full min-h-[40px] pl-9 pr-3 rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary">
+            </div>
+
+            <div class="flex items-center gap-gutter-xs">
+              <label for="source-type-filter" class="font-label text-label-md text-light-on-surface-variant">Type</label>
+              <select id="source-type-filter" onchange="filterSources()" class="min-h-[40px] rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-sm py-1 font-label text-label-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary">
+                <option value="all">All types</option>
+                <option value="scheme page">Scheme page</option>
+                <option value="pricing page">Pricing page</option>
+                <option value="help article">Help article</option>
+              </select>
+            </div>
+          </div>
+
+          <span id="sources-count" class="font-label text-label-md text-light-on-surface-variant tabular-nums">Showing <strong class="text-light-on-surface">5</strong> of 5 verified sources</span>
+        </section>
+
+        <!-- Sources Table -->
+        <section aria-label="Factual sources table" class="flex flex-col gap-gutter-sm">
+          <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-x-auto shadow-sm">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-light-outline-variant bg-light-surface-container-low">
+                  <th scope="col" class="px-gutter-md py-gutter-sm"><span class="font-label text-label-md text-light-on-surface-variant">Scheme or page name</span></th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm"><span class="font-label text-label-md text-light-on-surface-variant">Document type</span></th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm"><span class="font-label text-label-md text-light-on-surface-variant">URL</span></th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm"><span class="font-label text-label-md text-light-on-surface-variant">Last checked</span></th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm"><span class="font-label text-label-md text-light-on-surface-variant">Freshness</span></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-light-outline-variant" id="sources-tbody">
+                <tr data-type="scheme page" data-search="hdfc mid cap opportunities direct growth scheme page https://groww.in/mutual-funds/hdfc-mid-cap-opportunities-fund-direct-growth" class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <td class="px-gutter-md py-gutter-md font-label text-label-lg text-light-on-surface">HDFC Mid Cap Opportunities — Direct Growth</td>
+                  <td class="px-gutter-md py-gutter-md"><span class="px-gutter-sm py-0.5 rounded-sm bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm whitespace-nowrap">Scheme page</span></td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <a href="https://groww.in/mutual-funds/hdfc-mid-cap-opportunities-fund-direct-growth" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-mono text-mono-sm text-light-primary hover:underline">
+                      <span>groww.in/mutual-funds/hdfc-mid-cap</span>
+                      <span class="material-symbols-outlined text-[14px]" aria-hidden="true">open_in_new</span>
+                    </a>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md font-label text-label-md text-light-on-surface tabular-nums">20 Nov 2026</td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <span class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-light-success-container text-light-on-success-container font-label text-label-sm">
+                      <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+                      Fresh
+                    </span>
+                  </td>
+                </tr>
+
+                <tr data-type="pricing page" data-search="groww mutual fund pricing stamp duty exit load https://groww.in/pricing/mutual-funds" class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <td class="px-gutter-md py-gutter-md font-label text-label-lg text-light-on-surface">Groww Mutual Fund Pricing &amp; Stamp Duty</td>
+                  <td class="px-gutter-md py-gutter-md"><span class="px-gutter-sm py-0.5 rounded-sm bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm whitespace-nowrap">Pricing page</span></td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <a href="https://groww.in/pricing/mutual-funds" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-mono text-mono-sm text-light-primary hover:underline">
+                      <span>groww.in/pricing/mutual-funds</span>
+                      <span class="material-symbols-outlined text-[14px]" aria-hidden="true">open_in_new</span>
+                    </a>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md font-label text-label-md text-light-on-surface tabular-nums">19 Nov 2026</td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <span class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-light-success-container text-light-on-success-container font-label text-label-sm">
+                      <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+                      Fresh
+                    </span>
+                  </td>
+                </tr>
+
+                <tr data-type="help article" data-search="fifo exit load calculation stp sip redemptions help article https://groww.in/help/mutual-funds/fifo-exit-load" class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <td class="px-gutter-md py-gutter-md font-label text-label-lg text-light-on-surface">How FIFO Exit Load Applies to STP &amp; SIP</td>
+                  <td class="px-gutter-md py-gutter-md"><span class="px-gutter-sm py-0.5 rounded-sm bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm whitespace-nowrap">Help article</span></td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <a href="https://groww.in/help/mutual-funds/fifo-exit-load" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-mono text-mono-sm text-light-primary hover:underline">
+                      <span>groww.in/help/mutual-funds/fifo-exit-load</span>
+                      <span class="material-symbols-outlined text-[14px]" aria-hidden="true">open_in_new</span>
+                    </a>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md font-label text-label-md text-light-on-surface tabular-nums">20 Nov 2026</td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <span class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-light-success-container text-light-on-success-container font-label text-label-sm">
+                      <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+                      Fresh
+                    </span>
+                  </td>
+                </tr>
+
+                <tr data-type="scheme page" data-search="parag parikh flexi cap direct growth scheme page https://groww.in/mutual-funds/parag-parikh-flexi-cap-fund-direct-growth" class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <td class="px-gutter-md py-gutter-md font-label text-label-lg text-light-on-surface">Parag Parikh Flexi Cap — Direct Growth</td>
+                  <td class="px-gutter-md py-gutter-md"><span class="px-gutter-sm py-0.5 rounded-sm bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm whitespace-nowrap">Scheme page</span></td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <a href="https://groww.in/mutual-funds/parag-parikh-flexi-cap-fund-direct-growth" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-mono text-mono-sm text-light-primary hover:underline">
+                      <span>groww.in/mutual-funds/ppfas-flexi-cap</span>
+                      <span class="material-symbols-outlined text-[14px]" aria-hidden="true">open_in_new</span>
+                    </a>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md font-label text-label-md text-light-on-surface tabular-nums">02 Nov 2026</td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <span class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-light-warning-container text-light-on-warning-container font-label text-label-sm">
+                      <span class="material-symbols-outlined text-[14px]" aria-hidden="true">schedule</span>
+                      Stale
+                    </span>
+                  </td>
+                </tr>
+
+                <tr data-type="help article" data-search="total expense ratio direct vs regular plan help article https://groww.in/help/mutual-funds/expense-ratio-direct-regular" class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <td class="px-gutter-md py-gutter-md font-label text-label-lg text-light-on-surface">Total Expense Ratio (TER): Direct vs Regular</td>
+                  <td class="px-gutter-md py-gutter-md"><span class="px-gutter-sm py-0.5 rounded-sm bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Help article</span></td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <a href="https://groww.in/help/mutual-funds/expense-ratio-direct-regular" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-mono text-mono-sm text-light-primary hover:underline">
+                      <span>groww.in/help/mutual-funds/ter-guide</span>
+                      <span class="material-symbols-outlined text-[14px]" aria-hidden="true">open_in_new</span>
+                    </a>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md font-label text-label-md text-light-on-surface tabular-nums">05 Dec 2026</td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <span class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-light-success-container text-light-on-success-container font-label text-label-sm">
+                      <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+                      Fresh
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- Friendly Empty State -->
+            <div id="sources-empty" class="hidden py-gutter-xl px-gutter-lg text-center flex-col items-center justify-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[28px] text-light-outline" aria-hidden="true">search_off</span>
+              <p class="font-body text-body-md text-light-on-surface-variant">No sources match your search—clear the query or switch Document type to &#34;All types&#34;.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Slim Always-Visible Compliance Footer -->
+      <footer class="h-9 bg-light-surface-container-lowest border-t border-light-outline-variant px-gutter-lg flex items-center justify-between shrink-0">
+        <span class="font-label text-label-sm text-light-on-surface-variant">Facts-only. No investment advice.</span>
+        <span class="font-mono text-mono-sm text-light-outline">Groww Loop v2.4</span>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    function toggleSidebar(open) {
+      var sidebar = document.getElementById('app-sidebar');
+      var backdrop = document.getElementById('sidebar-backdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function filterSources() {
+      var query = document.getElementById('source-search').value.trim().toLowerCase();
+      var typeVal = document.getElementById('source-type-filter').value;
+      var rows = document.querySelectorAll('#sources-tbody tr');
+      var visible = 0;
+
+      rows.forEach(function(row) {
+        var rowType = row.getAttribute('data-type');
+        var rowSearch = row.getAttribute('data-search');
+        var matchType = typeVal === 'all' || rowType === typeVal;
+        var matchQuery = !query || rowSearch.indexOf(query) !== -1;
+        if (matchType && matchQuery) {
+          row.classList.remove('hidden');
+          visible++;
+        } else {
+          row.classList.add('hidden');
+        }
+      });
+
+      document.getElementById('sources-count').innerHTML = 'Showing <strong class="text-light-on-surface">' + visible + '</strong> of 5 verified sources';
+      var empty = document.getElementById('sources-empty');
+      if (visible === 0) {
+        empty.classList.remove('hidden');
+        empty.classList.add('flex');
+      } else {
+        empty.classList.add('hidden');
+        empty.classList.remove('flex');
+      }
+    }
+  </script>
+
+
+</body></html>

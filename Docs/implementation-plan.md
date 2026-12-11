@@ -697,7 +697,7 @@ Each change below is applied in the task it names.
 
 ### Design source (added 2026-12-11)
 
-The visual design is the Google Stitch export in `stitch_groww_intelligence_loop_dashboard/` (it contains a second folder of the same name; the files are in the inner one). The Next.js app (task 5.0) is built **from** these files; they are a reference, not code to ship.
+The visual design is the Google Stitch export in `design/stitch/` (moved there 2026-12-11 from `stitch_groww_intelligence_loop_dashboard/`, with its duplicate nested folder flattened). The Next.js app (task 5.0) is built **from** these files; they are a reference, not code to ship.
 
 | What the export holds | Notes for the build |
 |---|---|

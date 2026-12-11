@@ -1,0 +1,306 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alerts &amp; States Component Sheet — Groww Loop</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#006B51',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E6F4F0',
+        'light-on-primary-container': '#004D3A',
+        'light-secondary': '#475569',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F1F5F9',
+        'light-on-secondary-container': '#1E293B',
+        'light-background': '#F8F9FA',
+        'light-on-background': '#0F172A',
+        'light-surface': '#F8F9FA',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F5F9',
+        'light-surface-container': '#E2E8F0',
+        'light-surface-container-high': '#CBD5E1',
+        'light-on-surface': '#0F172A',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E2E8F0',
+        'light-success': '#15803D',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#ECFDF5',
+        'light-on-success-container': '#065F46',
+        'light-warning': '#B45309',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFFBEB',
+        'light-on-warning-container': '#92400E',
+        'light-error': '#B91C1C',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEF2F2',
+        'light-on-error-container': '#991B1B',
+        'light-info': '#1D4ED8',
+        'light-on-info': '#FFFFFF',
+        'light-info-container': '#EFF6FF',
+        'light-on-info-container': '#1E40AF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background text-light-on-surface font-body antialiased p-gutter-lg">
+
+  <div class="max-w-[1160px] mx-auto flex flex-col gap-gutter-xl">
+    <!-- Header -->
+    <header class="flex items-center justify-between gap-gutter-md border-b border-light-outline-variant pb-gutter-md">
+      <div class="flex flex-col gap-1">
+        <h1 class="font-headline text-headline-lg text-light-on-surface">Alerts &amp; States</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant">Compliance-grade banners, toasts, empty states, skeletons, 409 conflict dialog, and human-handoff card.</p>
+      </div>
+      <span class="font-label text-label-sm text-light-on-surface-variant">Facts-only. No investment advice.</span>
+    </header>
+
+    <!-- 1. Alert Banner Variants (Info, Warning, Error) -->
+    <section aria-label="Alert banner variants" class="flex flex-col gap-gutter-sm">
+      <h2 class="font-headline text-headline-md text-light-on-surface">Alert banners</h2>
+      <div class="flex flex-col gap-gutter-sm">
+        <!-- Info Banner -->
+        <div role="status" class="bg-light-info-container text-light-on-info-container border border-light-outline-variant rounded-md px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md flex-wrap">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">info</span>
+            <span class="font-label text-label-lg">SEBI circular IMD/DF2/2026-14 synced — 3 queued drafts updated.</span>
+          </div>
+          <div class="flex items-center gap-gutter-xs">
+            <button type="button" class="px-gutter-sm py-1 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low font-label text-label-md">Acknowledge</button>
+            <button type="button" aria-label="Dismiss alert" class="p-1 rounded hover:bg-light-surface-container-lowest/60">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Warning Banner -->
+        <div role="alert" class="bg-light-warning-container text-light-on-warning-container border border-light-outline-variant rounded-md px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md flex-wrap">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">schedule</span>
+            <span class="font-label text-label-lg">Source Parag Parikh Flexi Cap was last checked 39 days ago (Stale).</span>
+          </div>
+          <div class="flex items-center gap-gutter-xs">
+            <button type="button" class="px-gutter-sm py-1 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low font-label text-label-md">Acknowledge</button>
+            <button type="button" aria-label="Dismiss alert" class="p-1 rounded hover:bg-light-surface-container-lowest/60">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Error Banner -->
+        <div role="alert" class="bg-light-error-container text-light-on-error-container border border-light-outline-variant rounded-md px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md flex-wrap">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">error</span>
+            <span class="font-label text-label-lg">Canonical explainer EXP-008 was retired while 2 pending drafts still reference it.</span>
+          </div>
+          <div class="flex items-center gap-gutter-xs">
+            <button type="button" class="px-gutter-sm py-1 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low font-label text-label-md">Acknowledge</button>
+            <button type="button" aria-label="Dismiss alert" class="p-1 rounded hover:bg-light-surface-container-lowest/60">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Toast Messages -->
+    <section aria-label="Toast messages" class="flex flex-col gap-gutter-sm">
+      <h2 class="font-headline text-headline-md text-light-on-surface">Toast messages</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+        <div role="status" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md shadow-sm flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-light-success shrink-0" aria-hidden="true">check_circle</span>
+            <span class="font-label text-label-md text-light-on-surface">Approved. One reply sent.</span>
+          </div>
+          <span class="material-symbols-outlined text-[16px] text-light-outline" aria-hidden="true">close</span>
+        </div>
+
+        <div role="status" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md shadow-sm flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-light-info shrink-0" aria-hidden="true">info</span>
+            <span class="font-label text-label-md text-light-on-surface">Preview run finished (nothing published).</span>
+          </div>
+          <span class="material-symbols-outlined text-[16px] text-light-outline" aria-hidden="true">close</span>
+        </div>
+
+        <div role="alert" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md shadow-sm flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-light-error shrink-0" aria-hidden="true">error</span>
+            <span class="font-label text-label-md text-light-on-surface">Could not retire explainer. Retry.</span>
+          </div>
+          <span class="material-symbols-outlined text-[16px] text-light-outline" aria-hidden="true">close</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Empty States (Queue, Pulse, Explainers) -->
+    <section aria-label="Empty states" class="flex flex-col gap-gutter-sm">
+      <h2 class="font-headline text-headline-md text-light-on-surface">Empty states</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+        <!-- Queue Empty -->
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col items-center justify-center text-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-[28px] text-light-outline" aria-hidden="true">inbox</span>
+          <h3 class="font-label text-label-lg text-light-on-surface">Queue is clear</h3>
+          <p class="font-body text-body-md text-light-on-surface-variant">All customer questions have been reviewed—new drafts appear here automatically.</p>
+        </article>
+
+        <!-- Pulse Empty -->
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col items-center justify-center text-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-[28px] text-light-outline" aria-hidden="true">monitoring</span>
+          <h3 class="font-label text-label-lg text-light-on-surface">No pulse yet</h3>
+          <p class="font-body text-body-md text-light-on-surface-variant">Reviews for this week haven&#39;t been clustered yet—run a preview to inspect a draft.</p>
+        </article>
+
+        <!-- Explainers Empty -->
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col items-center justify-center text-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-[28px] text-light-outline" aria-hidden="true">menu_book</span>
+          <h3 class="font-label text-label-lg text-light-on-surface">No active explainers</h3>
+          <p class="font-body text-body-md text-light-on-surface-variant">Toggle &#34;Show retired&#34; to inspect archived fee templates.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 4. Loading Skeletons -->
+    <section aria-label="Loading skeletons" class="flex flex-col gap-gutter-sm">
+      <h2 class="font-headline text-headline-md text-light-on-surface">Loading skeletons</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+        <!-- Draft Card Skeleton -->
+        <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-sm animate-pulse">
+          <div class="flex items-center justify-between">
+            <div class="h-4 w-36 rounded bg-light-surface-container"></div>
+            <div class="h-4 w-16 rounded bg-light-surface-container"></div>
+          </div>
+          <div class="h-3 w-full rounded bg-light-surface-container-low"></div>
+          <div class="h-3 w-5/6 rounded bg-light-surface-container-low"></div>
+          <div class="h-3 w-2/3 rounded bg-light-surface-container-low"></div>
+        </div>
+
+        <!-- Table Row Skeleton -->
+        <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-sm animate-pulse">
+          <div class="flex items-center justify-between gap-gutter-md">
+            <div class="h-4 w-48 rounded bg-light-surface-container"></div>
+            <div class="h-4 w-20 rounded bg-light-surface-container"></div>
+            <div class="h-6 w-16 rounded-sm bg-light-surface-container-low"></div>
+          </div>
+          <div class="flex items-center justify-between gap-gutter-md pt-gutter-xs border-t border-light-outline-variant">
+            <div class="h-4 w-40 rounded bg-light-surface-container"></div>
+            <div class="h-4 w-24 rounded bg-light-surface-container"></div>
+            <div class="h-6 w-16 rounded-sm bg-light-surface-container-low"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 409 Conflict Dialog & "Needs a human" Hinglish Card -->
+    <section aria-label="Conflict dialog and Hinglish handoff card" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md items-start">
+      <!-- 409 Conflict Dialog -->
+      <div class="flex flex-col gap-gutter-sm">
+        <h2 class="font-headline text-headline-md text-light-on-surface">409 conflict dialog</h2>
+        <div role="dialog" aria-label="409 draft conflict" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex items-start gap-gutter-sm">
+            <span class="w-8 h-8 rounded-full bg-light-warning-container text-light-on-warning-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sync_problem</span>
+            </span>
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center gap-gutter-xs">
+                <h3 class="font-headline text-title-md text-light-on-surface">This draft changed. Reload</h3>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant">HTTP 409</span>
+              </div>
+              <p class="font-body text-body-md text-light-on-surface-variant">Another reviewer or policy agent updated TKT-48291 while it was open. Reload to inspect the latest version before approving.</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+            <button type="button" class="px-gutter-md py-1.5 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-md">Cancel</button>
+            <button type="button" class="px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-md">Reload draft</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- "Needs a human" Card for Hinglish Question -->
+      <div class="flex flex-col gap-gutter-sm">
+        <h2 class="font-headline text-headline-md text-light-on-surface">&#34;Needs a human&#34; card</h2>
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm flex-wrap">
+            <div class="flex items-center gap-gutter-xs">
+              <span class="px-1.5 py-0.5 rounded-sm bg-light-error-container text-light-on-error-container font-label text-label-sm">P1</span>
+              <span class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-light-warning-container text-light-on-warning-container font-label text-label-sm">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">person</span>
+                Needs a human
+              </span>
+            </div>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant">TKT-48302</span>
+          </div>
+
+          <blockquote class="p-gutter-sm rounded bg-light-surface-container-low border-l-2 border-light-outline font-body text-body-md text-light-on-surface">
+            &#34;Bhaiya mera ELSS SIP ka exit load kyun kat raha hai, please [REDACTED_FOLIO] check karo.&#34;
+          </blockquote>
+
+          <div class="flex items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant flex-wrap">
+            <span class="font-label text-label-sm text-light-on-surface-variant">No auto-answer: Hinglish query routed to Fee Desk</span>
+            <a href="../screens/queue/Queue.html" class="font-label text-label-md text-light-primary hover:underline">Assign agent →</a>
+          </div>
+        </article>
+      </div>
+    </section>
+  </div>
+
+
+</body></html>

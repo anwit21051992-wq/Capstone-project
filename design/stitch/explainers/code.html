@@ -1,0 +1,578 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Explainers — Groww Support &amp; Product Intelligence Loop</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#006B51',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E6F4F0',
+        'light-on-primary-container': '#004D3A',
+        'light-secondary': '#475569',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F1F5F9',
+        'light-on-secondary-container': '#1E293B',
+        'light-background': '#F8F9FA',
+        'light-on-background': '#0F172A',
+        'light-surface': '#F8F9FA',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F5F9',
+        'light-surface-container': '#E2E8F0',
+        'light-surface-container-high': '#CBD5E1',
+        'light-on-surface': '#0F172A',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E2E8F0',
+        'light-success': '#15803D',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#ECFDF5',
+        'light-on-success-container': '#065F46',
+        'light-warning': '#B45309',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFFBEB',
+        'light-on-warning-container': '#92400E',
+        'light-error': '#B91C1C',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEF2F2',
+        'light-on-error-container': '#991B1B',
+        'light-info': '#1D4ED8',
+        'light-on-info': '#FFFFFF',
+        'light-info-container': '#EFF6FF',
+        'light-on-info-container': '#1E40AF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex bg-light-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Mobile/Tablet Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-light-on-surface/30 z-30 hidden lg:hidden" onclick="toggleSidebar(false)"></div>
+
+    <!-- Left Sidebar Navigation -->
+    <aside id="app-sidebar" aria-label="Primary navigation" class="fixed inset-y-0 left-0 z-40 w-60 min-h-[1024px] bg-light-surface-container-lowest border-r border-light-outline-variant flex flex-col justify-between transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-surface-enter ease-surface-enter" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <!-- Brand Header -->
+        <div class="h-16 px-gutter-lg flex items-center justify-between border-b border-light-outline-variant">
+          <a href="../home/Home.html" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-sm">
+            <span class="w-7 h-7 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sync_alt</span>
+            </span>
+            <span class="font-headline text-title-md text-light-on-surface">Groww Loop</span>
+          </a>
+          <button type="button" class="lg:hidden p-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary" aria-label="Close navigation" onclick="toggleSidebar(false)">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="p-gutter-md flex flex-col gap-gutter-xs">
+          <a href="../home/Home.html" class="flex items-center justify-between px-gutter-sm py-gutter-sm min-h-[40px] rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">home</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Home</span>
+            </span>
+          </a>
+
+          <a href="../queue/Queue.html" class="flex items-center justify-between px-gutter-sm py-gutter-sm min-h-[40px] rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">inbox</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Queue</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center px-gutter-sm py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container tabular-nums">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">14</span>
+            </span>
+          </a>
+
+          <a href="../weekly-pulse/WeeklyPulse.html" class="flex items-center justify-between px-gutter-sm py-gutter-sm min-h-[40px] rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">monitoring</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Weekly Pulse</span>
+            </span>
+          </a>
+
+          <a href="../explainers/Explainers.html" aria-current="page" class="flex items-center justify-between px-gutter-sm py-gutter-sm min-h-[40px] rounded bg-light-primary-container text-light-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">menu_book</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Explainers</span>
+            </span>
+          </a>
+
+          <a href="#sources" onclick="openSourceModal(&#39;Compliance &amp; Review Sources&#39;, &#39;SRC-INDEX&#39;, &#39;https://internal.groww.in/loop/sources&#39;, &#39;Connected feeds: SEBI Fee Circulars, AMC SID/KIM schedules, Zendesk Support Queue, and Play Store / App Store reviews.&#39;); return false;" class="flex items-center justify-between px-gutter-sm py-gutter-sm min-h-[40px] rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">verified_user</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Sources</span>
+            </span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Bottom User Identity & Sign Out -->
+      <div class="p-gutter-md border-t border-light-outline-variant flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="w-8 h-8 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center shrink-0">
+            <span class="font-label text-label-md">PN</span>
+          </div>
+          <div class="min-w-0 flex flex-col">
+            <span class="font-label text-label-lg text-light-on-surface truncate">Priya Nair</span>
+            <span class="inline-flex items-center w-fit px-1.5 py-0.5 rounded-sm bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Admin</span>
+          </div>
+        </div>
+        <button type="button" class="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-1.5 min-h-[36px] rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
+          <span class="font-label text-label-md" data-design-text-token="label-md">Sign out</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Top Bar -->
+      <header class="h-16 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-md sticky top-0 z-20">
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" class="lg:hidden p-2 -ml-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary" aria-label="Open navigation" onclick="toggleSidebar(true)">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+          <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Explainers</h1>
+        </div>
+
+        <!-- Global Alert Banner Slot -->
+        <div id="global-alert-slot" role="status" class="hidden md:flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded bg-light-info-container text-light-on-info-container border border-light-outline-variant max-w-xl">
+          <span class="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">info</span>
+          <span class="font-label text-label-md truncate">
+            SEBI circular <a href="#circular" onclick="openSourceModal(&#39;SEBI Circular IMD/DF2/2026-14&#39;, &#39;SEBI-2026-14&#39;, &#39;https://sebi.gov.in/legal/circulars/2026/imd-df2-14&#39;, &#39;Updated disclosure format for exit-load slabs on switch and STP redemptions.&#39;); return false;" class="font-mono text-mono-sm text-light-primary hover:underline">IMD/DF2/2026-14</a> synced — 3 queued drafts updated.
+          </span>
+        </div>
+
+        <!-- System Status Dot -->
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="All systems operational" class="inline-block w-2.5 h-2.5 rounded-full bg-light-success"></span>
+          <span class="hidden sm:inline font-label text-label-md text-light-on-surface-variant">Systems operational</span>
+        </div>
+      </header>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 p-gutter-lg max-w-[1200px] w-full mx-auto flex flex-col gap-gutter-md">
+        <!-- Toolbar: Summary + Show retired toggle -->
+        <section aria-label="Explainers controls" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md shadow-sm flex items-center justify-between gap-gutter-md flex-wrap">
+          <div class="flex items-center gap-gutter-sm flex-wrap">
+            <span class="font-label text-label-md text-light-on-surface tabular-nums"><strong id="visible-count">4</strong> canonical &amp; preview fee explainers</span>
+            <span class="text-light-outline">·</span>
+            <span class="font-label text-label-md text-light-on-surface-variant">Retire action is restricted to Admin role</span>
+          </div>
+
+          <label class="inline-flex items-center gap-gutter-sm cursor-pointer select-none min-h-[36px] px-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container">
+            <input id="show-retired-toggle" type="checkbox" onchange="toggleRetiredRows()" class="rounded border-light-outline text-light-primary focus:ring-light-primary">
+            <span class="font-label text-label-md text-light-on-surface">Show retired</span>
+          </label>
+        </section>
+
+        <!-- Explainers Table -->
+        <section aria-label="Canonical fee explainers table" class="flex flex-col gap-gutter-sm">
+          <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-x-auto shadow-sm">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-light-outline-variant bg-light-surface-container-low">
+                  <th scope="col" class="px-gutter-md py-gutter-sm"><span class="font-label text-label-md text-light-on-surface-variant">Fee topic &amp; bullet text</span></th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm"><span class="font-label text-label-md text-light-on-surface-variant">Sources</span></th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm"><span class="font-label text-label-md text-light-on-surface-variant">Last checked</span></th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm"><span class="font-label text-label-md text-light-on-surface-variant">Usage</span></th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm"><span class="font-label text-label-md text-light-on-surface-variant">Action</span></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-light-outline-variant" id="explainers-tbody">
+                <!-- Row 1: Active Canonical Explainer -->
+                <tr class="hover:bg-light-surface-container-low transition-colors duration-state-change align-top">
+                  <td class="px-gutter-md py-gutter-md max-w-md">
+                    <div class="flex flex-col gap-1.5">
+                      <div class="flex items-center gap-gutter-xs flex-wrap">
+                        <span class="font-mono text-mono-sm text-light-on-surface-variant">EXP-014</span>
+                        <span class="font-label text-label-lg text-light-on-surface">STP / SIP FIFO Exit Load</span>
+                        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-light-success-container text-light-on-success-container font-label text-label-sm">
+                          <span class="material-symbols-outlined text-[13px]" aria-hidden="true">check_circle</span>
+                          Active
+                        </span>
+                      </div>
+                      <p class="font-body text-body-md text-light-on-surface-variant">
+                        • Each STP or SIP installment is treated as a separate allotment under FIFO accounting.
+                      </p>
+                      <div id="bullets-exp-014" class="hidden flex-col gap-1 pl-3 border-l-2 border-light-outline-variant font-body text-body-md text-light-on-surface-variant">
+                        <p>• Installments redeemed within 365 days of allotment incur the scheme&#39;s 1.00% exit load.</p>
+                        <p>• Units held beyond 365 days carry 0% exit load.</p>
+                      </div>
+                      <button type="button" onclick="toggleBullets(&#39;bullets-exp-014&#39;, this)" class="w-fit inline-flex items-center gap-1 font-label text-label-sm text-light-primary hover:underline">
+                        <span>Expand bullet text</span>
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">expand_more</span>
+                      </button>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <div class="flex flex-col gap-1">
+                      <a href="#sid-iv-b" onclick="openSourceModal(&#39;AMC SID — Exit Load Schedule&#39;, &#39;SID-SEC-IV-B&#39;, &#39;https://amc-filings.internal.groww.in/sid/2026/exit-load-fifo&#39;, &#39;1.00% exit load if redeemed within 365 days from allotment of each installment (FIFO).&#39;); return false;" class="font-mono text-mono-sm text-light-primary hover:underline">SID-SEC-IV-B</a>
+                      <a href="#sebi-14" onclick="openSourceModal(&#39;SEBI Circular IMD/DF2/2026-14&#39;, &#39;SEBI-2026-14&#39;, &#39;https://sebi.gov.in/legal/circulars/2026/imd-df2-14&#39;, &#39;Standardized FIFO unit-age disclosure for STP/SIP redemptions.&#39;); return false;" class="font-mono text-mono-sm text-light-primary hover:underline">SEBI-2026-14</a>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md tabular-nums">
+                    <span class="font-label text-label-md text-light-on-surface">20 Nov 2026</span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <div class="flex flex-col gap-1.5 items-start">
+                      <div class="flex items-center gap-gutter-sm font-label text-label-md tabular-nums">
+                        <a href="../queue/Queue.html" class="text-light-primary hover:underline">Offered 12</a>
+                        <span class="text-light-outline">·</span>
+                        <a href="../queue/Queue.html" class="text-light-primary hover:underline">Reused 9</a>
+                      </div>
+                      <a href="../queue/Queue.html" class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-light-warning-container text-light-on-warning-container font-label text-label-sm tabular-nums hover:underline">
+                        <span class="material-symbols-outlined text-[13px]" aria-hidden="true">schedule</span>
+                        Pending drafts: 2
+                      </a>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <button type="button" onclick="openRetireModal(&#39;EXP-014&#39;, &#39;STP / SIP FIFO Exit Load&#39;, 2)" class="inline-flex items-center gap-1 px-gutter-sm py-1.5 min-h-[36px] rounded bg-light-error-container text-light-on-error-container border border-light-outline-variant hover:bg-light-error hover:text-light-on-error font-label text-label-md transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">block</span>
+                      Retire
+                    </button>
+                  </td>
+                </tr>
+
+                <!-- Row 2: Active Canonical Explainer -->
+                <tr class="hover:bg-light-surface-container-low transition-colors duration-state-change align-top">
+                  <td class="px-gutter-md py-gutter-md max-w-md">
+                    <div class="flex flex-col gap-1.5">
+                      <div class="flex items-center gap-gutter-xs flex-wrap">
+                        <span class="font-mono text-mono-sm text-light-on-surface-variant">EXP-011</span>
+                        <span class="font-label text-label-lg text-light-on-surface">Stamp Duty 0.005% on Purchases &amp; Switches</span>
+                        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-light-success-container text-light-on-success-container font-label text-label-sm">
+                          <span class="material-symbols-outlined text-[13px]" aria-hidden="true">check_circle</span>
+                          Active
+                        </span>
+                      </div>
+                      <p class="font-body text-body-md text-light-on-surface-variant">
+                        • Statutory 0.005% stamp duty applies to all mutual fund purchase and switch-in allotments.
+                      </p>
+                      <div id="bullets-exp-011" class="hidden flex-col gap-1 pl-3 border-l-2 border-light-outline-variant font-body text-body-md text-light-on-surface-variant">
+                        <p>• Groww charges ₹0 platform or transaction fees on mutual fund orders.</p>
+                        <p>• Deducted by the Registrar &amp; Transfer Agent (RTA) prior to unit allotment.</p>
+                      </div>
+                      <button type="button" onclick="toggleBullets(&#39;bullets-exp-011&#39;, this)" class="w-fit inline-flex items-center gap-1 font-label text-label-sm text-light-primary hover:underline">
+                        <span>Expand bullet text</span>
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">expand_more</span>
+                      </button>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <div class="flex flex-col gap-1">
+                      <a href="#fin-2020" onclick="openSourceModal(&#39;Finance Act Stamp Duty Notification&#39;, &#39;FIN-ACT-2020&#39;, &#39;https://egazette.gov.in/stamp-duty-0005&#39;, &#39;0.005% stamp duty on mutual fund unit allotments effective 1 July 2020.&#39;); return false;" class="font-mono text-mono-sm text-light-primary hover:underline">FIN-ACT-2020</a>
+                      <a href="#amfi-09" onclick="openSourceModal(&#39;AMFI Operational Circular&#39;, &#39;AMFI-CIR-09&#39;, &#39;https://amfiindia.com/circulars/stamp-duty-09&#39;, &#39;RTA deduction before unit allotment on purchase and switch-in orders.&#39;); return false;" class="font-mono text-mono-sm text-light-primary hover:underline">AMFI-CIR-09</a>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md tabular-nums">
+                    <span class="font-label text-label-md text-light-on-surface">18 Nov 2026</span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <div class="flex flex-col gap-1.5 items-start">
+                      <div class="flex items-center gap-gutter-sm font-label text-label-md tabular-nums">
+                        <a href="../queue/Queue.html" class="text-light-primary hover:underline">Offered 18</a>
+                        <span class="text-light-outline">·</span>
+                        <a href="../queue/Queue.html" class="text-light-primary hover:underline">Reused 15</a>
+                      </div>
+                      <a href="../queue/Queue.html" class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-light-warning-container text-light-on-warning-container font-label text-label-sm tabular-nums hover:underline">
+                        <span class="material-symbols-outlined text-[13px]" aria-hidden="true">schedule</span>
+                        Pending drafts: 1
+                      </a>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <button type="button" onclick="openRetireModal(&#39;EXP-011&#39;, &#39;Stamp Duty 0.005% on Purchases &amp; Switches&#39;, 1)" class="inline-flex items-center gap-1 px-gutter-sm py-1.5 min-h-[36px] rounded bg-light-error-container text-light-on-error-container border border-light-outline-variant hover:bg-light-error hover:text-light-on-error font-label text-label-md transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">block</span>
+                      Retire
+                    </button>
+                  </td>
+                </tr>
+
+                <!-- Row 3: Non-canonical Preview Explainer with "Preview" tag -->
+                <tr class="hover:bg-light-surface-container-low transition-colors duration-state-change align-top">
+                  <td class="px-gutter-md py-gutter-md max-w-md">
+                    <div class="flex flex-col gap-1.5">
+                      <div class="flex items-center gap-gutter-xs flex-wrap">
+                        <span class="font-mono text-mono-sm text-light-on-surface-variant">PRV-003</span>
+                        <span class="font-label text-label-lg text-light-on-surface">Direct vs Regular Plan TER Disclosure</span>
+                        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-light-info-container text-light-on-info-container font-label text-label-sm">
+                          <span class="material-symbols-outlined text-[13px]" aria-hidden="true">visibility</span>
+                          Preview
+                        </span>
+                      </div>
+                      <p class="font-body text-body-md text-light-on-surface-variant">
+                        • Direct plans exclude distributor commissions, resulting in a lower Total Expense Ratio (TER).
+                      </p>
+                      <div id="bullets-prv-003" class="hidden flex-col gap-1 pl-3 border-l-2 border-light-outline-variant font-body text-body-md text-light-on-surface-variant">
+                        <p>• TER is adjusted daily in the scheme&#39;s published Net Asset Value (NAV) by the AMC.</p>
+                      </div>
+                      <button type="button" onclick="toggleBullets(&#39;bullets-prv-003&#39;, this)" class="w-fit inline-flex items-center gap-1 font-label text-label-sm text-light-primary hover:underline">
+                        <span>Expand bullet text</span>
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">expand_more</span>
+                      </button>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <div class="flex flex-col gap-1">
+                      <a href="#sebi-ter" onclick="openSourceModal(&#39;SEBI TER Categorization Circular&#39;, &#39;SEBI-TER-2025&#39;, &#39;https://sebi.gov.in/legal/circulars/2025/ter-disclosure&#39;, &#39;Direct vs Regular plan TER disclosure guidelines.&#39;); return false;" class="font-mono text-mono-sm text-light-primary hover:underline">SEBI-TER-2025</a>
+                      <a href="#sid-ter" onclick="openSourceModal(&#39;AMC KIM — Expense Ratio Section&#39;, &#39;KIM-SEC-II&#39;, &#39;https://amc-filings.internal.groww.in/kim/2026/ter&#39;, &#39;Daily NAV-adjusted expense ratio schedule.&#39;); return false;" class="font-mono text-mono-sm text-light-primary hover:underline">KIM-SEC-II</a>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md tabular-nums">
+                    <span class="font-label text-label-md text-light-on-surface">05 Dec 2026</span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <div class="flex flex-col gap-1.5 items-start">
+                      <div class="flex items-center gap-gutter-sm font-label text-label-md tabular-nums">
+                        <a href="../queue/Queue.html" class="text-light-primary hover:underline">Offered 4</a>
+                        <span class="text-light-outline">·</span>
+                        <a href="../queue/Queue.html" class="text-light-primary hover:underline">Reused 0</a>
+                      </div>
+                      <span class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-light-surface-container-low text-light-on-surface-variant font-label text-label-sm tabular-nums">
+                        Pending drafts: 0
+                      </span>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <button type="button" onclick="openRetireModal(&#39;PRV-003&#39;, &#39;Direct vs Regular Plan TER Disclosure&#39;, 0)" class="inline-flex items-center gap-1 px-gutter-sm py-1.5 min-h-[36px] rounded bg-light-error-container text-light-on-error-container border border-light-outline-variant hover:bg-light-error hover:text-light-on-error font-label text-label-md transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">block</span>
+                      Retire
+                    </button>
+                  </td>
+                </tr>
+
+                <!-- Row 4: Retired Row (hidden until "Show retired" toggle is checked) -->
+                <tr data-retired="true" class="hidden bg-light-surface-container-low text-light-on-surface-variant align-top">
+                  <td class="px-gutter-md py-gutter-md max-w-md">
+                    <div class="flex flex-col gap-1.5">
+                      <div class="flex items-center gap-gutter-xs flex-wrap">
+                        <span class="font-mono text-mono-sm">EXP-008</span>
+                        <span class="font-label text-label-lg">Legacy T+3 Equity Redemption Settlement</span>
+                        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-light-error-container text-light-on-error-container font-label text-label-sm">
+                          <span class="material-symbols-outlined text-[13px]" aria-hidden="true">cancel</span>
+                          Retired
+                        </span>
+                      </div>
+                      <p class="font-body text-body-md">
+                        • Superseded by T+2 / T+1 AMC settlement timeline update.
+                      </p>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <div class="flex flex-col gap-1">
+                      <span class="font-mono text-mono-sm">SEBI-2023-08</span>
+                      <span class="font-mono text-mono-sm">SID-SEC-V</span>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md tabular-nums">
+                    <div class="flex flex-col gap-0.5">
+                      <span class="font-label text-label-md">14 Oct 2026</span>
+                      <span class="font-label text-label-sm">Retired 04 Dec 2026</span>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <div class="flex items-center gap-gutter-sm font-label text-label-md tabular-nums">
+                      <span>Offered 21</span>
+                      <span>·</span>
+                      <span>Reused 17</span>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <span class="font-label text-label-sm">Archived</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <!-- Slim Always-Visible Compliance Footer -->
+      <footer class="h-9 bg-light-surface-container-lowest border-t border-light-outline-variant px-gutter-lg flex items-center justify-between shrink-0">
+        <span class="font-label text-label-sm text-light-on-surface-variant">Facts-only. No investment advice.</span>
+        <span class="font-mono text-mono-sm text-light-outline">Groww Loop v2.4</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Retire Confirmation Dialog (Admin only) -->
+  <div id="retire-modal" role="dialog" aria-modal="true" aria-labelledby="retire-modal-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-light-on-surface/40 p-gutter-md">
+    <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm max-w-md w-full p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-start justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="w-8 h-8 rounded-full bg-light-error-container text-light-on-error-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">warning</span>
+          </span>
+          <h3 id="retire-modal-title" class="font-headline text-headline-md text-light-on-surface">Retire explainer?</h3>
+        </div>
+        <button type="button" onclick="closeRetireModal()" aria-label="Close dialog" class="p-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <p id="retire-modal-warning" class="font-body text-body-md text-light-on-surface bg-light-error-container/50 p-gutter-md rounded border border-light-outline-variant">
+        2 drafts still use this explainer. They cannot be approved after it is retired.
+      </p>
+
+      <div class="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+        <button type="button" onclick="closeRetireModal()" class="px-gutter-md py-gutter-sm min-h-[40px] rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low font-label text-label-lg">Cancel</button>
+        <button type="button" onclick="closeRetireModal()" class="px-gutter-md py-gutter-sm min-h-[40px] rounded bg-light-error text-light-on-error hover:opacity-90 font-label text-label-lg">Retire</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Source Inspector Modal -->
+  <div id="source-modal" role="dialog" aria-modal="true" aria-labelledby="source-modal-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-light-on-surface/40 p-gutter-md">
+    <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm max-w-lg w-full p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-start justify-between gap-gutter-sm">
+        <div class="flex flex-col gap-1">
+          <span id="source-modal-id" class="font-mono text-mono-sm text-light-primary"></span>
+          <h3 id="source-modal-title" class="font-headline text-headline-md text-light-on-surface"></h3>
+        </div>
+        <button type="button" onclick="closeSourceModal()" aria-label="Close source inspector" class="p-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <p id="source-modal-excerpt" class="font-body text-body-md text-light-on-surface-variant bg-light-surface-container-low p-gutter-md rounded border border-light-outline-variant"></p>
+      <div class="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+        <span id="source-modal-url" class="font-mono text-mono-sm text-light-outline truncate"></span>
+        <button type="button" onclick="closeSourceModal()" class="px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleSidebar(open) {
+      var sidebar = document.getElementById('app-sidebar');
+      var backdrop = document.getElementById('sidebar-backdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function openSourceModal(title, id, url, excerpt) {
+      document.getElementById('source-modal-title').textContent = title;
+      document.getElementById('source-modal-id').textContent = id;
+      document.getElementById('source-modal-url').textContent = url;
+      document.getElementById('source-modal-excerpt').textContent = excerpt;
+      var modal = document.getElementById('source-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSourceModal() {
+      var modal = document.getElementById('source-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function toggleBullets(id, btn) {
+      var el = document.getElementById(id);
+      var isHidden = el.classList.contains('hidden');
+      if (isHidden) {
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+        btn.innerHTML = '<span>Collapse bullet text</span><span class="material-symbols-outlined text-[15px]" aria-hidden="true">expand_less</span>';
+      } else {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+        btn.innerHTML = '<span>Expand bullet text</span><span class="material-symbols-outlined text-[15px]" aria-hidden="true">expand_more</span>';
+      }
+    }
+
+    function toggleRetiredRows() {
+      var show = document.getElementById('show-retired-toggle').checked;
+      var retiredRows = document.querySelectorAll('#explainers-tbody tr[data-retired="true"]');
+      retiredRows.forEach(function(row) {
+        if (show) {
+          row.classList.remove('hidden');
+        } else {
+          row.classList.add('hidden');
+        }
+      });
+      document.getElementById('visible-count').textContent = show ? '4' : '3';
+    }
+
+    function openRetireModal(id, topic, pendingCount) {
+      document.getElementById('retire-modal-title').textContent = 'Retire ' + id + '?';
+      var countText = pendingCount === 1 ? '1 draft still uses this explainer. It cannot be approved after it is retired.' : pendingCount + ' drafts still use this explainer. They cannot be approved after it is retired.';
+      document.getElementById('retire-modal-warning').textContent = countText;
+      var modal = document.getElementById('retire-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeRetireModal() {
+      var modal = document.getElementById('retire-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  </script>
+
+
+</body></html>
