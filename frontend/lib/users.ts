@@ -23,10 +23,18 @@ export function verifyPassword(password: string, stored: string): boolean {
   return timingSafeEqual(actual, expected);
 }
 
+/**
+ * Demo sign-in, public on purpose: one admin user, used ONLY when FRONTEND_USERS is not set. It is for a demo
+ * on a throwaway deployment. Set FRONTEND_USERS (see .env.example) and this user disappears.
+ */
+export const DEMO_LOGIN = { id: "demo", password: "demo1234", name: "Demo User" } as const;
+
+export const demoMode = (raw: string | undefined = process.env.FRONTEND_USERS): boolean => !raw?.trim();
+
 export function loadUsers(raw: string | undefined = process.env.FRONTEND_USERS): User[] {
-  if (!raw) return [];
+  if (demoMode(raw)) return [{ id: DEMO_LOGIN.id, name: DEMO_LOGIN.name, role: "admin", hash: hashPassword(DEMO_LOGIN.password) }];
   try {
-    const parsed = JSON.parse(raw) as User[];
+    const parsed = JSON.parse(raw as string) as User[];
     return Array.isArray(parsed) ? parsed.filter((u) => u.id && u.role && u.hash) : [];
   } catch {
     return [];

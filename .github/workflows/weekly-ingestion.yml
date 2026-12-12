@@ -1,7 +1,9 @@
 name: Weekly ingestion
 
-# Task 1.12. GitHub cron is UTC only: 02:30 UTC Monday = 08:00 IST Monday (IST is UTC+5:30, no DST),
-# one hour before the 09:00 IST weekly loop (task 2.13). GitHub may start scheduled runs a few minutes late.
+# Tasks 1.12 and 5.11. GitHub cron is UTC only: 02:30 UTC Monday = 08:00 IST Monday (IST is UTC+5:30, no DST),
+# one hour before the 09:00 IST weekly loop. GitHub only keeps time: this job calls the authenticated trigger
+# endpoint on the Render backend and polls the run, so ingestion writes the database the response loop also uses
+# (arch §11.5). The job is green when the run succeeded, red when it failed or was abandoned by a deploy.
 on:
   schedule:
     - cron: "30 2 * * 1"
@@ -9,10 +11,9 @@ on:
 
 permissions:
   contents: read
-  actions: read
 
-# The same group as the weekly pulse (weekly-pulse.yml): the two share one database, so they never run
-# together. A manual run queues behind a scheduled one, and the pulse waits for a running ingestion.
+# One scheduled job at a time (the same group as the weekly pulse and the republish), so a manual run queues
+# behind a scheduled one. The run itself holds the PIPELINE_RUN lock on the backend.
 concurrency:
   group: groww-state
   cancel-in-progress: false
@@ -20,80 +21,16 @@ concurrency:
 jobs:
   ingest:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
-      APP_ENV: development
-      HASH_SECRET: ci-only-not-a-real-secret
-      DATABASE_URL: sqlite+aiosqlite:///./data/groww_loop.db
-      CHROMA_PERSIST_DIR: ./chroma_db
-      EMBEDDING_CACHE_DIR: ./.model_cache
+      BACKEND_URL: ${{ secrets.BACKEND_URL }}
+      API_TOKEN: ${{ secrets.API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Install locked dependencies
-        run: |
-          python -m pip install uv==0.13.9
-          uv pip install --system -r requirements.lock
-          pip install -e . --no-deps
-
-      # The runner is wiped after every job, so the SQL store and the Chroma collection are restored
-      # from the previous run's cache. Diff-based re-embedding (task 1.4) needs them to know what changed,
-      # and the weekly pulse (task 2.13) keeps its windows, labels and publish records in the same files.
-      # A new key per run saves fresh state; restore-keys picks the latest one. `corpus-stores-` is the
-      # name this cache had before task 2.13, kept as a fallback so the first run does not start empty.
-      - name: Restore app state
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            data/groww_loop.db
-            chroma_db
-          key: app-state-${{ github.run_id }}
-          restore-keys: |
-            app-state-
-            corpus-stores-
-
-      # If the cache was evicted, fall back to the last artifact: starting empty here would save an empty
-      # state under the shared cache name and the weekly pulse would then treat it as a first run.
-      - name: Restore app state (artifact fallback)
+      - name: Run ingestion on the backend
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash scripts/ci/restore_state_artifact.sh
-
-      - name: Restore embedding model cache
-        uses: actions/cache@v4
-        with:
-          path: .model_cache
-          key: bge-model-${{ hashFiles('requirements.lock') }}-199291fd
-
-      - name: Migrate database
-        run: |
-          mkdir -p data
-          python scripts/setup_db.py
-
-      - name: Run ingestion (scrape, parse, chunk, embed)
-        run: python scripts/run_ingestion.py --trigger ${{ github.event_name == 'schedule' && 'scheduled' || 'manual' }} --actor github-actions
-
-      # Saved even when ingestion reports failures: a partial run still advanced the corpus.
-      - name: Save app state
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            data/groww_loop.db
-            chroma_db
-          key: app-state-${{ github.run_id }}
-
-      # GitHub deletes caches unused for 7 days; the artifact is a 90-day backup of the same stores.
-      - name: Upload state backup
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-state
-          path: |
-            data/groww_loop.db
-            chroma_db
-          retention-days: 90
+          TRIGGER: ${{ github.event_name == 'schedule' && 'scheduled' || 'manual' }}
+        run: python scripts/ci/trigger_and_wait.py ingestion --trigger "$TRIGGER" --summary-file "$GITHUB_STEP_SUMMARY"

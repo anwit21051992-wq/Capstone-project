@@ -1,9 +1,11 @@
 name: Weekly pulse
 
-# Task 2.13. GitHub cron is UTC only and IST has no DST: 03:30 UTC Monday = 09:00 IST, one hour after
-# ingestion (weekly-ingestion.yml, 08:00 IST). GitHub can delay or drop scheduled runs, so the workflow
-# fires three times on Monday; scripts/should_run_weekly.py reads the database and decides whether this
-# hit runs the loop, skips (already done) or records the week as missed (more than 6 h late).
+# Tasks 2.13 and 5.11. GitHub cron is UTC only and IST has no DST: 03:30 UTC Monday = 09:00 IST, one hour after
+# ingestion (weekly-ingestion.yml, 08:00 IST). GitHub can delay or drop scheduled runs, so the workflow fires
+# three times on Monday. Each hit calls the weekly trigger endpoint on the Render backend, which asks the gate
+# (src/weekly_loop/schedule_gate.py) against its own database and answers run, skip (already done) or missed
+# (more than 6 h late, recorded there with an alert). A run is polled until it ends, so the job's colour is the
+# outcome. The weekly loop reads the same database the response loop writes (arch §11.5).
 on:
   schedule:
     - cron: "30 3 * * 1" # 09:00 IST  the scheduled run
@@ -16,17 +18,10 @@ on:
         type: choice
         options: [manual, catch_up]
         default: manual
-      allow_fresh_state:
-        description: "Start from an empty database when no saved state exists (first run only)"
-        type: boolean
-        default: false
 
 permissions:
   contents: read
-  actions: read # download the state artifact when the cache has been evicted
 
-# The same group as ingestion: the two never overlap, so the pulse waits for a running ingestion
-# (which has its own 30 minute timeout) and nobody else writes the shared state while this runs.
 concurrency:
   group: groww-state
   cancel-in-progress: false
@@ -34,126 +29,20 @@ concurrency:
 jobs:
   weekly:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
-      APP_ENV: production
-      # Keys the review dedup hash. Optional: the secret is used when it is set, otherwise this fixed public
-      # value. It must never change or be random per run, or every review would look new. A public key
-      # means the hashed review IDs can be recomputed by anyone who has the Play Store IDs, so set the
-      # secret if that matters to you (and use the same value if you export a backup file locally).
-      HASH_SECRET: ${{ secrets.HASH_SECRET || 'ci-only-not-a-real-secret' }}
-      DATABASE_URL: sqlite+aiosqlite:///./data/groww_loop.db
-      CHROMA_PERSIST_DIR: ./chroma_db
-      LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'openai' }}
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-      OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL || 'https://api.groq.com/openai/v1' }}
-      OPENAI_LLM_MODEL: ${{ vars.OPENAI_LLM_MODEL || 'openai/gpt-oss-120b' }}
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      PULSE_LLM_PROVIDER: ${{ vars.PULSE_LLM_PROVIDER }}
-      MCP_SERVER_URL: ${{ secrets.MCP_SERVER_URL }}
-      GOOGLE_DOCS_DOCUMENT_ID: ${{ secrets.GOOGLE_DOCS_DOCUMENT_ID }}
-      GMAIL_DRAFT_TO: ${{ secrets.GMAIL_DRAFT_TO }}
-      GH_TOKEN: ${{ github.token }}
+      BACKEND_URL: ${{ secrets.BACKEND_URL }}
+      API_TOKEN: ${{ secrets.API_TOKEN }}
     steps:
-      - name: Check required secrets
-        run: |
-          if [ -z "$OPENAI_API_KEY" ] && [ -z "$GEMINI_API_KEY" ]; then
-            echo "::error::no LLM key is set (OPENAI_API_KEY or GEMINI_API_KEY)"; exit 1
-          fi
-
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Install locked dependencies
-        run: |
-          python -m pip install uv==0.13.9
-          uv pip install --system -r requirements.lock
-          pip install -e . --no-deps
-
-      # The runner is wiped after every job. The database holds the window boundaries, the review
-      # labels and the publish records (the Docs append is only idempotent because of them), so this
-      # state is restored from the cache first, then from the last artifact, and never invented.
-      - name: Restore state (cache)
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            data/groww_loop.db
-            chroma_db
-          key: app-state-${{ github.run_id }}
-          restore-keys: app-state-
-
-      - name: Restore state (artifact fallback)
-        run: bash scripts/ci/restore_state_artifact.sh
-
-      # Starting empty would backfill ten weeks and append a second copy of the pulse to the Doc.
-      - name: Require saved state
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          ALLOW_FRESH: ${{ inputs.allow_fresh_state }}
-        run: |
-          if [ ! -f data/groww_loop.db ]; then
-            if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$ALLOW_FRESH" = "true" ]; then
-              echo "::warning::state_missing: starting from an empty database (allow_fresh_state)"
-            else
-              echo "::error::state_missing: no saved database in the cache or the artifacts. Run the ingestion workflow first, or dispatch this one with allow_fresh_state for the very first run."
-              exit 1
-            fi
-          fi
-
-      - name: Migrate database
-        run: |
-          mkdir -p data
-          python scripts/setup_db.py
-
-      - name: Gate (run, skip or missed)
-        id: gate
+      # Exit 3 = the run ended blocked, partially published or failed; 1 = missed or abandoned: the red job and
+      # GitHub's failed-run email are the alert.
+      - name: Run the weekly loop on the backend
         env:
           EVENT_NAME: ${{ github.event_name }}
           CRON: ${{ github.event.schedule }}
           DISPATCH_TRIGGER: ${{ inputs.trigger }}
-        run: python scripts/should_run_weekly.py --event "$EVENT_NAME" --cron "$CRON" --dispatch-trigger "$DISPATCH_TRIGGER" --output "$GITHUB_OUTPUT"
-
-      - name: Explain a skipped hit
-        if: steps.gate.outputs.action == 'skip'
-        env:
-          REASON: ${{ steps.gate.outputs.reason }}
-        run: echo "Nothing to do this time ($REASON)." | tee -a "$GITHUB_STEP_SUMMARY"
-
-      # Exit code 3 = anything but published or preview (blocked, partially published, failed): the red job and
-      # GitHub's failed-run email are the alert, because ALERT rows live in the saved database.
-      - name: Run the weekly loop
-        if: steps.gate.outputs.action == 'run'
-        env:
-          TRIGGER: ${{ steps.gate.outputs.trigger }}
-        run: python scripts/run_weekly.py --trigger "$TRIGGER" --confirm --summary-file "$GITHUB_STEP_SUMMARY"
-
-      # Saved even when the run failed or was blocked: claims, labels and publish records advanced.
-      # Skipped when there is no database, so an empty state never shadows a good one.
-      - name: Save state (cache)
-        if: always() && hashFiles('data/groww_loop.db') != ''
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            data/groww_loop.db
-            chroma_db
-          key: app-state-${{ github.run_id }}
-
-      # GitHub deletes caches unused for 7 days; this weekly job sits right on that edge.
-      - name: Upload state backup
-        if: always() && hashFiles('data/groww_loop.db') != ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-state
-          path: |
-            data/groww_loop.db
-            chroma_db
-          retention-days: 90
-
-      - name: Fail a missed week
-        if: always() && steps.gate.outputs.action == 'missed'
-        run: |
-          echo "::error::The weekly run due at 09:00 IST did not happen and is more than 6 hours late. It is recorded as missed; dispatch this workflow to publish the week."
-          exit 1
+        run: python scripts/ci/trigger_and_wait.py weekly --event "$EVENT_NAME" --cron "$CRON" --dispatch-trigger "$DISPATCH_TRIGGER" --summary-file "$GITHUB_STEP_SUMMARY"

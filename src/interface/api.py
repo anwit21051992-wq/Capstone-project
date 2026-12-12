@@ -43,6 +43,7 @@ from src.interface.explainer_api import register_explainer_routes
 from src.interface.read_api import register_read_routes
 from src.interface.readiness import Readiness, load_embedding_model
 from src.interface.response_api import register_response_routes
+from src.interface.schedule_api import register_schedule_routes
 from src.response_loop.approval import ApprovalGate
 from src.response_loop.runtime import QuestionProcessor, build_default_processor
 from src.response_loop.signal_trace import DEFAULT_LIMIT, pulse_signals
@@ -171,6 +172,7 @@ def create_app(
     )  # task 3.16
     register_explainer_routes(app, lambda: sessions()(), require_operator)  # task 4.5
     register_read_routes(app, lambda: sessions()(), require_operator)  # tasks 5.5, 5.6, 5.15
+    register_schedule_routes(app, lambda: sessions()(), require_operator)  # task 5.11
     return app
 
 

@@ -2,8 +2,8 @@
 """
 show_preview.py — print the stored pulse: the current preview, or the latest real pulse (task 2.14).
 
-A manual run keeps its result as a ``preview`` pulse (no window, nothing published). Download the
-``app-state`` artifact of the GitHub run (or use your local database) and read it here:
+A manual run keeps its result as a ``preview`` pulse (no window, nothing published). Read it in the interface
+(Weekly Pulse) or, against a local database file, here:
 
     python scripts/show_preview.py                         # the preview in the app database
     python scripts/show_preview.py --db data/groww_loop.db
