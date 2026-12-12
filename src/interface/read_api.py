@@ -6,7 +6,8 @@ read_api.py — the read endpoints the Phase 5 interface needs (plan tasks 5.5, 
     GET  /api/reviews?ids=a,b        the redacted reviews behind a count (at most 50), for click-through
     POST /api/pulses/preview         start a manual preview run in the background (202; 409 when one is running)
     GET  /api/runs                   the latest pipeline runs with their summaries (the run log)
-    GET  /api/sources                the source registry: every page the system may cite
+    GET  /api/sources                the source registry with each page's last-checked date and freshness
+    GET  /api/signals                the open support signals (not yet in a published pulse) with their questions
     GET  /api/alerts                 unacknowledged alerts (``?include_acknowledged=true`` for all)
     POST /api/alerts/{id}/ack        acknowledge one alert
 
@@ -25,16 +26,21 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, Query
 from fastapi.responses import JSONResponse
-from sqlalchemy import select
+from sqlalchemy import func, select
 
-from src.core.db import Alert, PipelineRun, Pulse, Review
+from src.core.db import Alert, CorpusChunk, PipelineRun, Pulse, Review
 from src.core.logging import get_logger
 from src.core.registry import SourceRegistry
 from src.core.runs import PipelineBusy, is_running
+from src.core.taxonomy import taxonomy
+from src.response_loop.signal_trace import open_signal_details
 
 log = get_logger(__name__)
 MAX_LIMIT = 100
 MAX_REVIEW_IDS = 50
+#: A source is stale when its page was last fetched more than this many days ago (ingestion runs weekly,
+#: so a week plus a day of grace is the corpus rule of arch §11.3).
+SOURCE_STALE_DAYS = 8
 
 
 def _iso(value: datetime | None) -> str | None:
@@ -199,19 +205,57 @@ def register_read_routes(
 
     @app.get("/api/sources")
     async def list_sources(actor: str = Depends(require_operator)) -> JSONResponse:
-        items = [
+        async with sessions() as session:
+            fetched = dict(
+                (
+                    await session.execute(
+                        select(CorpusChunk.source_url, func.max(CorpusChunk.fetched_on)).group_by(
+                            CorpusChunk.source_url
+                        )
+                    )
+                ).all()
+            )
+        today = datetime.now(UTC).date()
+        items = []
+        for s in sources.all_schemes():
+            last = fetched.get(s.source_url)
+            age = (today - last).days if last else None
+            items.append(
+                {
+                    "scheme_id": s.scheme_id,
+                    "name": s.scheme_name,
+                    "url": s.source_url,
+                    "document_type": s.document_type,
+                    "domain": s.domain,
+                    "active": s.active,
+                    "topics": list(s.topics),
+                    # None when the page has never been ingested: said so, not shown as fresh.
+                    "last_checked": last.isoformat() if last else None,
+                    "age_days": age,
+                    "freshness": "unknown"
+                    if age is None
+                    else "stale"
+                    if age > SOURCE_STALE_DAYS
+                    else "fresh",
+                }
+            )
+        return JSONResponse(
+            {"count": len(items), "stale_after_days": SOURCE_STALE_DAYS, "items": items}
+        )
+
+    @app.get("/api/signals")
+    async def list_open_signals(
+        limit: int = Query(default=10, ge=1, le=50), actor: str = Depends(require_operator)
+    ) -> JSONResponse:
+        async with sessions() as session:
+            details = await open_signal_details(session, taxonomy.version, limit=limit)
+        return JSONResponse(
             {
-                "scheme_id": s.scheme_id,
-                "name": s.scheme_name,
-                "url": s.source_url,
-                "document_type": s.document_type,
-                "domain": s.domain,
-                "active": s.active,
-                "topics": list(s.topics),
+                "count": len(details),
+                "taxonomy_version": taxonomy.version,
+                "signals": [d.to_dict() for d in details],
             }
-            for s in sources.all_schemes()
-        ]
-        return JSONResponse({"count": len(items), "items": items})
+        )
 
     @app.get("/api/alerts")
     async def list_alerts(

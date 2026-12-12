@@ -46,7 +46,8 @@ export const pulses = () => load<{ count: number; items: Pulse[] }>("pulses?limi
 export const pulse = (id: string) => load<PulseDetail>(`pulses/${id}`);
 export const pulseSignals = (id: string) => load<{ signals: Signal[] }>(`pulses/${id}/signals`);
 export const runs = () => load<{ items: Run[] }>("runs?pipeline=weekly_loop&limit=8");
-export const sources = () => load<{ count: number; items: Source[] }>("sources");
+export const sources = () => load<{ count: number; stale_after_days: number; items: Source[] }>("sources");
+export const openSignals = () => load<{ count: number; signals: Signal[] }>("signals");
 export const alerts = () => load<{ count: number; items: Alert[] }>("alerts");
 export const explainers = async (retired: boolean) => {
   const r = await load<{ explainers: Explainer[]; retired?: Explainer[] }>(`explainers${retired ? "?include_retired=true" : ""}`);

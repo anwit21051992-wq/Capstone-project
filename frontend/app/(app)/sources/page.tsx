@@ -1,7 +1,7 @@
 import { Card, Chip, EmptyState, LoadError, PageTitle, SourceLink } from "@/components/ui";
 import { ShieldCheck } from "@/components/icons";
 import { sources } from "@/lib/api";
-import { label } from "@/lib/format";
+import { fmtDay, label } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -28,12 +28,16 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
       ) : (
         <Card className="overflow-x-auto p-0">
           <table className="w-full text-left text-body-md">
-            <thead className="border-b border-light-outline-variant bg-light-surface-container-low font-label text-label-md"><tr><th scope="col" className="p-gutter-md">Page</th><th scope="col" className="p-gutter-md">Type</th><th scope="col" className="p-gutter-md">Link</th></tr></thead>
+            <thead className="border-b border-light-outline-variant bg-light-surface-container-low font-label text-label-md"><tr><th scope="col" className="p-gutter-md">Page</th><th scope="col" className="p-gutter-md">Type</th><th scope="col" className="p-gutter-md">Last checked</th><th scope="col" className="p-gutter-md">Freshness</th><th scope="col" className="p-gutter-md">Link</th></tr></thead>
             <tbody>
               {items.map((i) => (
                 <tr key={i.scheme_id} className="border-b border-light-outline-variant last:border-b-0">
                   <td className="p-gutter-md font-label">{i.name}</td>
                   <td className="p-gutter-md"><Chip tone="grey">{label(i.document_type)}</Chip></td>
+                  <td className="p-gutter-md tabular-nums">{i.last_checked ? fmtDay(i.last_checked) : "Never"}</td>
+                  <td className="p-gutter-md">
+                    {i.freshness === "fresh" ? <Chip tone="green">Fresh</Chip> : i.freshness === "stale" ? <Chip tone="amber">Stale, {i.age_days} days</Chip> : <Chip tone="grey">Not ingested yet</Chip>}
+                  </td>
                   <td className="p-gutter-md"><SourceLink href={i.url} /></td>
                 </tr>
               ))}

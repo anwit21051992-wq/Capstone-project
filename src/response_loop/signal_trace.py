@@ -92,6 +92,36 @@ async def _questions(
     return tuple(QuestionRef(*r) for r in rows.all()), int(total or 0)
 
 
+async def open_signal_details(
+    session: AsyncSession, taxonomy_version: int, *, limit: int = DEFAULT_LIMIT
+) -> list[SignalDetail]:
+    """The signals still open (not yet reported by a published pulse) for one taxonomy version, with their questions."""
+    signals = (
+        (
+            await session.execute(
+                select(SupportSignal)
+                .where(
+                    SupportSignal.consumed.is_(False),
+                    SupportSignal.taxonomy_version == taxonomy_version,
+                )
+                .order_by(SupportSignal.occurrence_count.desc(), SupportSignal.cluster_key)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    out = []
+    for s in signals:
+        questions, total = await _questions(session, s.signal_id, limit)
+        out.append(
+            SignalDetail(
+                s.signal_id, s.cluster_key, s.occurrence_count, s.window_start, s.window_end,
+                s.consumed, s.taxonomy_version, questions, total,
+            )
+        )  # fmt: skip
+    return out
+
+
 async def pulse_signals(
     session: AsyncSession, pulse_id: str, *, limit: int = DEFAULT_LIMIT
 ) -> list[SignalDetail] | None:

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Card, Chip, EmptyState, LoadError, PageTitle, SourceLink, type Tone } from "@/components/ui";
 import { PreviewButton } from "@/components/PreviewButton";
 import { ReviewList } from "@/components/ReviewList";
@@ -60,7 +61,7 @@ export default async function PulsePage() {
                       {g.consumed && <Chip tone="green">Reported</Chip>}
                     </span>
                     <ul className="ml-gutter-md list-disc text-body-md text-light-on-surface-variant">
-                      {g.questions.slice(0, 3).map((q) => <li key={q.question_id}>{q.text}</li>)}
+                      {g.questions.slice(0, 3).map((q) => <li key={q.question_id}><Link href={`/queue/${q.question_id}`} className="text-light-primary hover:underline">{q.text}</Link></li>)}
                     </ul>
                   </li>
                 ))}

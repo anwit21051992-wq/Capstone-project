@@ -695,6 +695,23 @@ Each change below is applied in the task it names.
 
 **Goal:** Build the full web interface, integrate all backend components, deploy the system, and configure production scheduling.
 
+### Mock items not built (added 2026-12-12)
+
+The Stitch mocks show things the backend cannot support. They are not built, and must not be added without a backend change first:
+
+- the "SEBI circular synced, queued drafts updated" banner (no circular sync; the banner shows real pipeline alerts);
+- ticket IDs such as `TKT-48291` (no tickets; IDs are question and draft ids);
+- "Assign agent" and the "Fee Desk" team on the needs-a-human card (no assignment or desk routing);
+- "Will re-run: Fee Drafter & Policy Reviewer" and named agent actors in version history (the refiner is task 3.11; the backend records an origin, not an agent name);
+- same-day SLA wording (routing carries team, priority and reason only);
+- "Taxonomy v2.4" (the version is an integer);
+- a "Blocked" pulse state (a blocked run stores no pulse; it appears only in the run log);
+- document codes on explainer sources (`SID-SEC-IV-B`), readable explainer ids (`EXP-014`) and preview explainers listed beside active ones;
+- the "explainer retired, drafts still reference it" alert (retiring reports the pending-draft count to the caller; no alert is raised);
+- the "Work email" field (sign-in is by user id) and the "Groww Loop v2.4" footer.
+
+Built instead of removed (2026-12-12): per-source last-checked date and freshness (`/api/sources`, stale after 8 days), the open-signals count on Home (`/api/signals`), and links from a support signal's questions to their queue pages.
+
 ### Design source (added 2026-12-11)
 
 The visual design is the Google Stitch export in `design/stitch/` (moved there 2026-12-11 from `stitch_groww_intelligence_loop_dashboard/`, with its duplicate nested folder flattened). The Next.js app (task 5.0) is built **from** these files; they are a reference, not code to ship.
