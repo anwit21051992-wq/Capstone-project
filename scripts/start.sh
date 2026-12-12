@@ -6,6 +6,6 @@ set -eu
 case "${DATABASE_URL:-}" in
   sqlite*:///*) mkdir -p "$(dirname "${DATABASE_URL#*:///}")" ;;
 esac
-alembic upgrade head
+python -m alembic upgrade head
 
-exec uvicorn src.interface.api:app --host 0.0.0.0 --port "${PORT:-8000}" --workers 1
+exec python -m uvicorn src.interface.api:app --host 0.0.0.0 --port "${PORT:-8000}" --workers 1

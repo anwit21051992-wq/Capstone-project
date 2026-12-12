@@ -78,6 +78,8 @@ export interface Pulse {
   gmail_status: string | null;
   generated_at: string | null;
   published_at: string | null;
+  window_start?: string | null;
+  window_end?: string | null;
 }
 export interface ThemeTrend {
   share: number;

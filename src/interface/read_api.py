@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Any
@@ -28,6 +29,7 @@ from fastapi import Depends, FastAPI, Query
 from fastapi.responses import JSONResponse
 from sqlalchemy import func, select
 
+from src.core.config import settings
 from src.core.db import Alert, CorpusChunk, PipelineRun, Pulse, Review
 from src.core.logging import get_logger
 from src.core.registry import SourceRegistry
@@ -54,8 +56,17 @@ def _json(text: str | None) -> Any:
         return None
 
 
+def _real_doc_id(value: str) -> str | None:
+    """The Google Doc id, or None when it is empty or still the ``.env.example`` placeholder."""
+    value = (value or "").strip()
+    return value if re.fullmatch(r"[A-Za-z0-9_-]{25,}", value) and "your_" not in value else None
+
+
 def pulse_summary(p: Pulse) -> dict[str, Any]:
+    structure = _json(p.structure_json) or {}
     return {
+        "window_start": structure.get("window_start"),
+        "window_end": structure.get("window_end"),
         "pulse_id": p.pulse_id,
         "status": p.status,
         "taxonomy_version": p.taxonomy_version,
@@ -132,7 +143,17 @@ def register_read_routes(
                 .scalars()
                 .all()
             )
-        return JSONResponse({"count": len(rows), "items": [pulse_summary(p) for p in rows]})
+        target = _real_doc_id(settings.google_docs_document_id)
+        return JSONResponse(
+            {
+                "count": len(rows),
+                "items": [pulse_summary(p) for p in rows],
+                # the Google Doc every published pulse is appended to, so the page can link it before a pulse is published
+                "target_doc_url": f"https://docs.google.com/document/d/{target}/edit"
+                if target
+                else None,
+            }
+        )
 
     @app.get("/api/pulses/{pulse_id}")
     async def get_pulse(pulse_id: str, actor: str = Depends(require_operator)) -> JSONResponse:

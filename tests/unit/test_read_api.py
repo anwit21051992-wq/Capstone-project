@@ -303,3 +303,37 @@ async def test_open_signals_list_unreported_signals_of_the_current_taxonomy_with
         body = (await c.get("/api/signals", headers=AUTH)).json()
     assert body["count"] == 1 and body["signals"][0]["cluster_key"] == key
     assert body["signals"][0]["questions"][0]["question_id"] == q.question_id
+
+
+async def test_each_pulse_carries_its_window_so_the_week_picker_can_label_it(db_session):
+    row = await add_pulse(db_session, "preview")
+    row.structure_json = (
+        '{"window_start": "2026-12-01T00:00:00+00:00", "window_end": "2026-12-07T23:59:59+00:00"}'
+    )
+    await db_session.commit()
+    await add_pulse(db_session, "published")  # an old pulse with no structure has no window
+    async with client(db_session) as c:
+        items = (await c.get("/api/pulses", headers=AUTH)).json()["items"]
+    windows = {i["status"]: (i["window_start"], i["window_end"]) for i in items}
+    assert windows["preview"] == ("2026-12-01T00:00:00+00:00", "2026-12-07T23:59:59+00:00")
+    assert windows["published"] == (None, None)
+
+
+@pytest.mark.parametrize(
+    ("configured", "expected"),
+    [
+        ("1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcd", "https://docs.google.com/document/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcd/edit"),
+        ("your_google_doc_id_here", None),  # the .env.example placeholder is not a link
+        ("", None),
+    ],
+)  # fmt: skip
+async def test_the_google_doc_link_is_offered_only_when_a_real_document_is_configured(
+    db_session, monkeypatch, configured, expected
+):
+    from src.core.config import settings
+
+    monkeypatch.setattr(settings, "google_docs_document_id", configured)
+    await add_pulse(db_session, "preview")
+    async with client(db_session) as c:
+        body = (await c.get("/api/pulses", headers=AUTH)).json()
+    assert body["target_doc_url"] == expected

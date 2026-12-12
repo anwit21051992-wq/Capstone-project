@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Card, Chip, EmptyState, LoadError, PageTitle, SourceLink, type Tone } from "@/components/ui";
 import { EmailDraftButton } from "@/components/EmailDraftButton";
 import { PreviewButton } from "@/components/PreviewButton";
+import { PulsePicker } from "@/components/PulsePicker";
 import { ReviewList } from "@/components/ReviewList";
 import { TrendBar } from "@/components/TrendBar";
 import { Activity } from "@/components/icons";
@@ -19,15 +20,27 @@ const STATUS: Record<string, { tone: Tone; text: string }> = {
   preview: { tone: "blue", text: "Preview" },
 };
 
-export default async function PulsePage() {
+export default async function PulsePage({ searchParams }: { searchParams: Promise<{ pulse?: string }> }) {
   const session = (await currentSession())!;
+  const { pulse: wanted } = await searchParams;
   const list = await pulses();
-  const latest = list.data?.items[0];
+  const items = list.data?.items ?? [];
+  const latest = items.find((p) => p.pulse_id === wanted) ?? items[0];
+  const options = items.map((p) => ({
+    id: p.pulse_id,
+    label: `${p.window_start && p.window_end ? `${fmtDay(p.window_start)} to ${fmtDay(p.window_end)}` : fmtDay(p.generated_at ?? "")} · ${STATUS[p.status]?.text ?? label(p.status)}`,
+  }));
+  const docUrl = latest?.doc_url ?? list.data?.target_doc_url ?? null;
   const [detail, signals, log] = await Promise.all([latest ? pulse(latest.pulse_id) : null, latest ? pulseSignals(latest.pulse_id) : null, runs()]);
   const s = latest ? (STATUS[latest.status] ?? { tone: "grey" as Tone, text: label(latest.status) }) : null;
   return (
     <>
-      <PageTitle title="Weekly Pulse">{can.runPreview(session.role) && <PreviewButton />}</PageTitle>
+      <PageTitle title="Weekly Pulse">
+        <div className="flex flex-wrap items-start gap-gutter-md">
+          {options.length > 1 && latest && <PulsePicker options={options} selected={latest.pulse_id} />}
+          {can.runPreview(session.role) && <PreviewButton />}
+        </div>
+      </PageTitle>
       {list.error ? <LoadError code={list.error} /> : !latest || !detail ? (
         <Card><EmptyState icon={<Activity size={20} />} title="No pulse yet" hint="The first pulse appears after the first weekly run. A preview shows what it would say." /></Card>
       ) : detail.error ? <LoadError code={detail.error} /> : (
@@ -37,7 +50,7 @@ export default async function PulsePage() {
             <span className="text-body-md">Generated {fmtTime(latest.generated_at)}</span>
             <span className="text-body-md">{latest.word_count} of 250 words</span>
             <span className="text-body-md">Taxonomy version {latest.taxonomy_version ?? "—"}</span>
-            {latest.doc_url && <SourceLink href={latest.doc_url}>Open the Google Doc</SourceLink>}
+            {docUrl && <SourceLink href={docUrl}>{latest.doc_url ? "Open the Google Doc" : "Open the Google Doc (this pulse is not in it yet)"}</SourceLink>}
             {can.createEmailDraft(session.role) && <EmailDraftButton key={latest.pulse_id} pulseId={latest.pulse_id} created={latest.gmail_status === "created" || latest.gmail_status === "skipped"} />}
             {latest.status === "preview" && <span className="text-label-md text-light-on-surface-variant">A preview publishes nothing and consumes no support signal.</span>}
           </Card>

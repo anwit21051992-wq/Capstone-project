@@ -42,7 +42,7 @@ export async function load<T>(path: string): Promise<{ data: T | null; error: st
 
 export const queue = (status?: string) => load<{ count: number; items: QueueItem[] }>(`queue${status ? `?status=${status}` : ""}`);
 export const draft = (id: string) => load<DraftDetail>(`drafts/${id}`);
-export const pulses = () => load<{ count: number; items: Pulse[] }>("pulses?limit=10");
+export const pulses = () => load<{ count: number; items: Pulse[]; target_doc_url?: string | null }>("pulses?limit=30");
 export const pulse = (id: string) => load<PulseDetail>(`pulses/${id}`);
 export const pulseSignals = (id: string) => load<{ signals: Signal[] }>(`pulses/${id}/signals`);
 export const runs = () => load<{ items: Run[] }>("runs?pipeline=weekly_loop&limit=8");
