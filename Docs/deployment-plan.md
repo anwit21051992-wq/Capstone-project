@@ -30,6 +30,8 @@ Nothing here is deployed yet. Every step below is to do; the "Verify" lines say 
 
 ### 2.1 Create the service
 
+**Fastest way:** the repository has a blueprint, `render.yaml`, with every setting in this section (build and start commands, health check, the 5 GB disk at `/data`, one instance, the non-secret environment variables). Render dashboard → **New → Blueprint** → connect the repo → fill in the variables it asks for (the ones marked secret in 2.3). The table below is the same thing by hand, and says why each value is what it is.
+
 Render dashboard → **New → Web Service** → connect the repo.
 
 | Setting | Value |
@@ -43,7 +45,7 @@ Render dashboard → **New → Web Service** → connect the repo.
 | Health check path | `/healthz` |
 | Auto-deploy | **Off** (see 5. Deploy rules), or on with a deploy filter you control. |
 
-`prefetch_model.py` downloads the pinned BGE revision into the project folder at build time and fails the build if the revision or size differs. `start.sh` creates the data directory, runs `alembic upgrade head`, then serves one `uvicorn` worker on `$PORT`.
+`prefetch_model.py` downloads the pinned BGE revision into the project folder at build time and fails the build if the revision or size differs. `start.sh` creates the data directories (database, Chroma, usage ledger), runs `alembic upgrade head`, then serves one `uvicorn` worker on `$PORT`.
 
 ### 2.2 Persistent disk
 
