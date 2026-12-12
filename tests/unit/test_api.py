@@ -205,6 +205,7 @@ class TestHealth:
             "/api/schedule/ingestion",
             "/api/schedule/weekly",
             "/api/runs/{run_id}",
+            "/api/pulses/{pulse_id}/email-draft",
             "/api/sources",
             "/api/alerts",
             "/api/alerts/{alert_id}/ack",

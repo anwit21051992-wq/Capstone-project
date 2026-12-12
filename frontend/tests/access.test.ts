@@ -19,6 +19,12 @@ describe("roles", () => {
       expect(roleMayCall(r, "GET", "explainers")).toBe(true);
     }
   });
+  it("lets only an admin create an email draft", () => {
+    expect(roleMayCall("admin", "POST", "pulses/p1/email-draft")).toBe(true);
+    expect(roleMayCall("product_manager", "POST", "pulses/p1/email-draft")).toBe(false);
+    expect(roleMayCall("support_agent", "POST", "pulses/p1/email-draft")).toBe(false);
+  });
+
   it("refuses a republish except for an admin, and any unknown path", () => {
     expect(roleMayCall("product_manager", "POST", "pulses/p1/republish")).toBe(false);
     expect(pathAllowed("admin/secrets")).toBe(false);

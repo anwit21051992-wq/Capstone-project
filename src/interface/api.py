@@ -39,6 +39,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from src.core.config import settings
 from src.core.logging import get_logger
 from src.core.runs import PipelineBusy
+from src.interface.email_draft_api import register_email_draft_routes
 from src.interface.explainer_api import register_explainer_routes
 from src.interface.read_api import register_read_routes
 from src.interface.readiness import Readiness, load_embedding_model
@@ -47,6 +48,7 @@ from src.interface.schedule_api import register_schedule_routes
 from src.response_loop.approval import ApprovalGate
 from src.response_loop.runtime import QuestionProcessor, build_default_processor
 from src.response_loop.signal_trace import DEFAULT_LIMIT, pulse_signals
+from src.weekly_loop.gmail_publisher import GmailPublisher
 from src.weekly_loop.republish import (
     DocsUncertain,
     NotRepublishable,
@@ -74,6 +76,7 @@ def create_app(
     gate: ApprovalGate | None = None,
     readiness: Readiness | None = None,
     load_model: Callable[[], object] = load_embedding_model,
+    gmail: GmailPublisher | None = None,
 ) -> FastAPI:
     """Build the app. Arguments are for tests; the defaults read the real database and settings."""
     ready = readiness or Readiness(required=settings.require_model_ready)
@@ -173,6 +176,7 @@ def create_app(
     register_explainer_routes(app, lambda: sessions()(), require_operator)  # task 4.5
     register_read_routes(app, lambda: sessions()(), require_operator)  # tasks 5.5, 5.6, 5.15
     register_schedule_routes(app, lambda: sessions()(), require_operator)  # task 5.11
+    register_email_draft_routes(app, lambda: sessions()(), require_operator, gmail=gmail)
     return app
 
 

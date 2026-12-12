@@ -13,8 +13,9 @@ vi.mock("@/lib/api", () => ({
       ],
     },
   }),
-  openSignals: async () => ({ error: null, data: { count: 2, signals: [] } }),
-  queue: async () => ({ error: null, data: { count: 1, items: [] } }),
+  currentSession: async () => ({ id: "demo", name: "Demo User", role: "admin", exp: 0 }),
+  openSignals: async () => ({ error: null, data: { count: 2, signals: [{ count: 5 }, { count: 6 }] } }),
+  queue: async () => ({ error: null, data: { count: 3, items: [{ priority: "P1" }, { priority: "P2" }, { priority: "P1" }] } }),
   pulses: async () => ({ error: null, data: { items: [] } }),
 }));
 vi.mock("@/components/QuestionForm", () => ({ QuestionForm: () => null }));
@@ -30,11 +31,16 @@ describe("sources show when each page was last checked", () => {
   });
 });
 
-describe("home shows the open support signals", () => {
-  it("shows the count and links to the pulse", async () => {
+describe("home follows the mock", () => {
+  it("welcomes the user and shows both summary cards with their counts and links", async () => {
     const { default: Home } = await import("@/app/(app)/page");
     render(await Home());
-    expect(screen.getByText("Open support signals")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /waiting for the next pulse/ })).toHaveAttribute("href", "/pulse");
+    expect(screen.getByRole("heading", { name: "Welcome back, Demo User" })).toBeInTheDocument();
+    expect(screen.getByText(/Waiting for review:/)).toBeInTheDocument();
+    expect(screen.getByText("2 P1 urgent")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Queue →" })).toHaveAttribute("href", "/queue");
+    expect(screen.getByText(/Open support signals:/)).toBeInTheDocument();
+    expect(screen.getByText("11 linked questions")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View Pulse →" })).toHaveAttribute("href", "/pulse");
   });
 });

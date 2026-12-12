@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Card, Chip, EmptyState, LoadError, PageTitle, SourceLink, type Tone } from "@/components/ui";
+import { EmailDraftButton } from "@/components/EmailDraftButton";
 import { PreviewButton } from "@/components/PreviewButton";
 import { ReviewList } from "@/components/ReviewList";
 import { TrendBar } from "@/components/TrendBar";
@@ -37,6 +38,7 @@ export default async function PulsePage() {
             <span className="text-body-md">{latest.word_count} of 250 words</span>
             <span className="text-body-md">Taxonomy version {latest.taxonomy_version ?? "—"}</span>
             {latest.doc_url && <SourceLink href={latest.doc_url}>Open the Google Doc</SourceLink>}
+            {can.createEmailDraft(session.role) && <EmailDraftButton key={latest.pulse_id} pulseId={latest.pulse_id} created={latest.gmail_status === "created" || latest.gmail_status === "skipped"} />}
             {latest.status === "preview" && <span className="text-label-md text-light-on-surface-variant">A preview publishes nothing and consumes no support signal.</span>}
           </Card>
           {detail.data!.structure ? <Themes pulse={detail.data!} /> : (

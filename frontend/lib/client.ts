@@ -46,6 +46,9 @@ export function explain(e: unknown): string {
     forbidden: "Your role cannot do this.",
     unauthorized: "Your session has ended. Sign in again.",
     backend_unreachable: "The server could not be reached. Try again in a moment.",
+    mcp_not_configured: "The Google connection is not set up on the server (MCP_SERVER_URL).",
+    no_recipient: "No email recipient is set on the server (GMAIL_DRAFT_TO).",
+    draft_failed: "Gmail did not create the draft. Try again, or check the run log.",
     invalid: e.detail ?? "That request was not valid.",
   };
   return known[e.code] ?? e.detail ?? "Something went wrong. Try again.";

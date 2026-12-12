@@ -15,6 +15,7 @@ const RULES: Rule[] = [
   { method: "POST", pattern: /^explainers\/[^/]+\/retire$/, only: ["admin"] },
   { method: "POST", pattern: /^pulses\/preview$/, only: ["product_manager", "admin"] },
   { method: "POST", pattern: /^pulses\/[^/]+\/republish$/, only: ["admin"] },
+  { method: "POST", pattern: /^pulses\/[^/]+\/email-draft$/, only: ["admin"] },
   { method: "POST", pattern: /^(questions|drafts\/[^/]+\/(approve|edit|reject|refine))$/, only: ["support_agent", "admin"] },
 ];
 
@@ -34,6 +35,7 @@ export function roleMayCall(role: Role, method: string, path: string): boolean {
 
 export const can = {
   retireExplainer: (r: Role) => r === "admin",
+  createEmailDraft: (r: Role) => r === "admin",
   runPreview: (r: Role) => r === "product_manager" || r === "admin",
   actOnDrafts: (r: Role) => r === "support_agent" || r === "admin",
 };
