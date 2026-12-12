@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, date, datetime
+from pathlib import Path
 
 from sqlalchemy import (
     JSON,
@@ -40,6 +41,7 @@ from sqlalchemy import (
     text,
     true,
 )
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -47,6 +49,16 @@ from src.core.config import settings
 
 # ── Engine & session factory ───────────────────────────────────────────────────
 
+
+def ensure_sqlite_dir(url: str) -> None:
+    """Create the folder of a SQLite file. SQLite makes the file but never its folder, and a fresh host or disk has none
+    ("unable to open database file")."""
+    parsed = make_url(url)
+    if parsed.get_backend_name() == "sqlite" and parsed.database not in (None, "", ":memory:"):
+        Path(parsed.database).parent.mkdir(parents=True, exist_ok=True)
+
+
+ensure_sqlite_dir(settings.database_url)
 engine = create_async_engine(
     settings.database_url,
     echo=settings.app_env == "development",

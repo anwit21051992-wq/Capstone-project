@@ -61,3 +61,30 @@ def test_production_without_provider_refuses_mock(monkeypatch):
     monkeypatch.setattr(settings, "openai_api_key", "")
     with pytest.raises(RuntimeError):
         llm._build_provider()
+
+
+async def test_gemini_thinking_is_capped_so_it_cannot_cut_the_reply_off(gemini):
+    provider, models = gemini
+    await provider.generate("q")
+    assert (
+        models.calls[0][1]["config"].thinking_config.thinking_budget
+        == settings.gemini_thinking_budget
+        == 0
+    )
+
+
+async def test_a_max_tokens_stop_is_reported_as_length(monkeypatch):
+    models = _FakeModels()
+    original = models.generate_content
+
+    async def cut_off(**kwargs):
+        resp = await original(**kwargs)
+        resp.candidates = [SimpleNamespace(finish_reason=SimpleNamespace(name="MAX_TOKENS"))]
+        return resp
+
+    models.generate_content = cut_off
+    monkeypatch.setattr(
+        llm.genai, "Client", lambda api_key: SimpleNamespace(aio=SimpleNamespace(models=models))
+    )
+    resp = await llm._GeminiProvider().generate("q")
+    assert resp.finish_reason == "length"

@@ -170,15 +170,23 @@ class _GeminiProvider:
                 system_instruction=system_prompt,
                 temperature=temperature,
                 max_output_tokens=max_tokens,
+                # Thinking tokens count against max_output_tokens, so a thinking model can spend the whole cap
+                # and leave a cut-off reply. The pulse and the explainer only extract and rephrase.
+                thinking_config=genai_types.ThinkingConfig(
+                    thinking_budget=settings.gemini_thinking_budget
+                ),
             ),
         )
         usage = response.usage_metadata
+        candidates = getattr(response, "candidates", None)
+        finish = candidates[0].finish_reason if candidates else None
         return LLMResponse(
             text=response.text or "",
             model=self._model_name,
             prompt_tokens=(usage.prompt_token_count or 0) if usage else 0,
             completion_tokens=(usage.candidates_token_count or 0) if usage else 0,
             latency_ms=int((time.perf_counter() - t0) * 1000),
+            finish_reason="length" if finish is not None and finish.name == "MAX_TOKENS" else None,
         )
 
 

@@ -10,7 +10,7 @@ everywhere in the codebase:
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     pulse_llm_provider: Literal["", "gemini", "openai"] = Field(default="")
     pulse_llm_model: str = Field(default="")
     pulse_max_completion_tokens: int = Field(default=700, ge=100, le=4000)
+    # Gemini thinking tokens share the output cap and can cut a reply off; 0 turns thinking off, -1 lets the model decide.
+    gemini_thinking_budget: int = Field(default=0, ge=-1, le=24576)
     # Fee explainer (task 2.8): room for at most 6 one-sentence bullets, reasoning models included.
     fee_explainer_max_completion_tokens: int = Field(default=700, ge=100, le=4000)
 
@@ -187,6 +189,15 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"
+
+    @model_validator(mode="before")
+    @classmethod
+    def strip_whitespace(cls, data: Any) -> Any:
+        """A value pasted into a host dashboard often carries a newline or spaces ("true\n", a key with a trailing
+        space). None of these settings is meant to start or end with whitespace."""
+        if isinstance(data, dict):
+            return {k: v.strip() if isinstance(v, str) else v for k, v in data.items()}
+        return data
 
     @model_validator(mode="after")
     def require_real_hash_secret_in_production(self) -> Settings:
