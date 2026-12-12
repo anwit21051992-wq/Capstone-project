@@ -192,7 +192,7 @@ This document enumerates edge cases, boundary conditions, and failure scenarios 
 | 5.7 | Scheduler's cron fires during a deploy/restart window | Deployment overlaps Monday 09:00 IST | Must not silently skip the run nor double-run on restart — needs a run-lock or last-run-timestamp check surviving restarts |
 | 5.8 | Timezone misconfiguration on deploy host | Host runs in UTC, cron written assuming IST | 09:00 IST firing at the wrong wall-clock time is a silent, hard-to-detect bug — explicit IST handling (not host-local time) must be tested |
 | 5.9 | Secrets present in `.env.example` by accident | Copy-paste error when externalising config | CI/lint check scanning example files for real-looking keys before merge |
-| 5.10 | Docker container restarts mid-ingestion or mid-weekly-loop | Infra blip, OOM kill | Partial-run state must be recoverable/resumable or at least cleanly detectable as incomplete, not silently treated as "done" |
+| 5.10 | Backend service restarts mid-ingestion or mid-weekly-loop | Infra blip, OOM kill | Partial-run state must be recoverable/resumable or at least cleanly detectable as incomplete, not silently treated as "done" |
 
 ---
 

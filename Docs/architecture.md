@@ -1012,7 +1012,7 @@ flowchart LR
 
 | Layer | Component | Notes |
 |---|---|---|
-| **Web server** | FastAPI on **Render** (Docker, persistent disk) | Exposes API endpoints for question submission, approval actions, and manual triggers. It no longer serves the UI: the Next.js app on **Vercel** does (§11.5). |
+| **Web server** | FastAPI on **Render** (native Python runtime, persistent disk) | Exposes API endpoints for question submission, approval actions, and manual triggers. It no longer serves the UI: the Next.js app on **Vercel** does (§11.5). |
 | **Scheduler** | GitHub Actions cron (UTC; 03:30 UTC = 09:00 IST) | Triggers ingestion and weekly loop on schedule by calling the authenticated trigger endpoints on Render (§11.5), plus `workflow_dispatch` for manual runs. IST is computed in code, not trusted from the cron string. |
 | **Vector store** | Embedding storage + similarity search | Stores corpus chunks with metadata. Supports upsert for diff-based re-embedding. |
 | **Metadata store** | Relational or document DB | Reviews, themes, pulses, drafts, agent logs, explainers, support signals. |
@@ -1041,7 +1041,7 @@ flowchart LR
 | Part | Platform | Notes |
 |---|---|---|
 | **Frontend** | **Vercel** — Next.js (React, App Router, TypeScript) | Server components fetch the API on the server; client components handle the approval screen. a route handler proxies `/api/*` to the Render service (checking session, CSRF and role, and adding the credential), so the browser talks to one origin: the session cookie is first-party and CORS is not needed. Environment: `BACKEND_URL` (server-side only). No secret is ever exposed to the browser. Preview deployments per branch are fine; they point at the same backend, so they must not be given production credentials they do not need. |
-| **Backend** | **Render** — a Docker web service running FastAPI (`uvicorn`), on an instance with a **persistent disk** | One instance, always on (not a free instance, which sleeps, has no disk, and is too small for the 440 MB BGE model; use a plan with at least 2 GB of memory unless task 1.3's measurement says otherwise). The disk holds the SQLite file and the Chroma directory. Health check on `/healthz`. Secrets (LLM keys, `HASH_SECRET`, MCP URL, operator token) are Render environment variables. |
+| **Backend** | **Render** — a native Python web service (no Docker) running FastAPI (`uvicorn`; build step fetches the model, start script migrates then serves), on an instance with a **persistent disk** | One instance, always on (not a free instance, which sleeps, has no disk, and is too small for the 440 MB BGE model; use a plan with at least 2 GB of memory unless task 1.3's measurement says otherwise). The disk holds the SQLite file and the Chroma directory. Health check on `/healthz`. Secrets (LLM keys, `HASH_SECRET`, MCP URL, operator token) are Render environment variables. |
 | **Scheduler** | GitHub Actions cron, **calling the authenticated trigger endpoints on Render** | Replaces the earlier arrangement where the workflow ran the pipelines itself on a database restored from cache: that database is not the live one, so Support signals recorded on Render would never reach the weekly pulse. The workflow keeps its cron times, the gate script and the concurrency group, but it now asks the backend to run (`POST` with the operator token held as a GitHub secret) and polls the run status; the run itself, and its lock (`PIPELINE_RUN`), live on Render next to the data. Task 5.11 changes the workflows accordingly. |
 | **Google Docs / Gmail** | The existing Workspace MCP server, also on Render | Unchanged (ADR-7). |
 
@@ -1195,7 +1195,7 @@ refusal_links:              # the exact pages used in refusals (must be on refus
 | **PII detection** | Custom regex module (`src/core/pii.py`) | Presidio, spaCy NER (supplemental) | |
 | **Logging** | structlog, routed through the PII filter | | |
 | **Retries** | tenacity — 3 attempts, exponential backoff | | |
-| **Deployment** | Backend: Docker on **Render** (web service + persistent disk). Frontend: **Vercel** | Railway, Cloud Run, Fly.io | **Decided 2026-12-11** (§18, decisions 2 and 3; topology in §11.5; constraints in §11.4) |
+| **Deployment** | Backend: native Python runtime on **Render** (web service + persistent disk, no Docker). Frontend: **Vercel** | Railway, Cloud Run, Fly.io | **Decided 2026-12-11** (§18, decisions 2 and 3; topology in §11.5; constraints in §11.4) |
 | **Review fetching** | `google-play-scraper` | Backup JSON fallback (R1) | |
 
 ---
@@ -1410,7 +1410,7 @@ flowchart LR
 ### ADR-12: Next.js on Vercel, FastAPI on Render
 
 **Context:** Phase 5 needed a frontend stack and a host (§18, decisions 2 and 3). The backend already exists as FastAPI with SQLite and a local Chroma store, and the scheduler ran on GitHub Actions against a database restored from cache.
-**Decision:** The interface is a Next.js (React, App Router, TypeScript) app on Vercel. The backend is a Docker web service on Render with a persistent disk. Next.js rewrites `/api/*` to Render, so the browser talks to one origin. GitHub Actions keeps the schedule but calls the authenticated trigger endpoints on Render.
+**Decision:** The interface is a Next.js (React, App Router, TypeScript) app on Vercel. The backend is a native Python web service on Render (no Docker, decided 2026-12-12) with a persistent disk. Next.js rewrites `/api/*` to Render, so the browser talks to one origin. GitHub Actions keeps the schedule but calls the authenticated trigger endpoints on Render.
 **Rationale:** A richer approval and traceability UI than server-rendered templates give cheaply, free preview deployments, and a frontend that can change without touching the backend. Render fits a single long-lived instance with a disk, which the SQLite, Chroma and in-memory BGE model need.
 **Consequences:**
 - Two deployables and one API contract: breaking changes ship backend first, and CI compares the client types with the OpenAPI schema.

@@ -149,3 +149,15 @@ No reply reaches a user without explicit human approval.
 
 > **Disclaimer:** Facts-only. No investment advice.
 
+## Running the backend and the interface (no Docker)
+
+```
+cp .env.example .env                         # LLM keys, API_TOKEN, SESSION_SECRET, FRONTEND_USERS
+python -m venv .venv && .venv/Scripts/pip install -r requirements.lock      # Windows; use bin/ elsewhere
+sh scripts/start.sh                          # migrates the database, then serves on :8000
+cd frontend && npm install && npm run dev    # the interface on http://localhost:3000
+```
+
+`/healthz` answers 503 `starting` until the embedding model has loaded when `REQUIRE_MODEL_READY=true` (off by default locally).
+
+**On Render (native Python runtime, no Docker):** build command `pip install -r requirements.lock && python scripts/prefetch_model.py` (fetches the pinned BGE model into the project folder), start command `sh scripts/start.sh`, health check `/healthz`, `REQUIRE_MODEL_READY=true`, one instance, and a persistent disk for the SQLite file and the Chroma directory (set `DATABASE_URL` and `CHROMA_PERSIST_DIR` to paths on that disk). The frontend is built by Vercel. See `Docs/architecture.md` §11.5.

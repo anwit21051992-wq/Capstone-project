@@ -98,6 +98,8 @@ class Settings(BaseSettings):
     embedding_cache_dir: str = Field(default="./.model_cache")
     # True on a deployed host: never download on a user's request (arch §11.4).
     embedding_local_files_only: bool = Field(default=False)
+    # True on a deployed host: /healthz answers 503 until the model is loaded, so the host routes no traffic early.
+    require_model_ready: bool = Field(default=False)
 
     # ── Security ──────────────────────────────────────────────────────────
     hash_secret: str = Field(

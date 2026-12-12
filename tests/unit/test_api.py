@@ -201,6 +201,7 @@ class TestHealth:
             "/api/pulses/preview",
             "/api/runs",
             "/api/reviews",
+            "/api/signals",
             "/api/sources",
             "/api/alerts",
             "/api/alerts/{alert_id}/ack",

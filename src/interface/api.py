@@ -26,6 +26,8 @@ idempotent by design, so an ``Idempotency-Key`` header is accepted and changes n
 from __future__ import annotations
 
 import secrets
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
@@ -39,6 +41,7 @@ from src.core.logging import get_logger
 from src.core.runs import PipelineBusy
 from src.interface.explainer_api import register_explainer_routes
 from src.interface.read_api import register_read_routes
+from src.interface.readiness import Readiness, load_embedding_model
 from src.interface.response_api import register_response_routes
 from src.response_loop.approval import ApprovalGate
 from src.response_loop.runtime import QuestionProcessor, build_default_processor
@@ -68,9 +71,20 @@ def create_app(
     token: str | None = None,
     processor: QuestionProcessor | None = None,
     gate: ApprovalGate | None = None,
+    readiness: Readiness | None = None,
+    load_model: Callable[[], object] = load_embedding_model,
 ) -> FastAPI:
     """Build the app. Arguments are for tests; the defaults read the real database and settings."""
-    app = FastAPI(title="Groww pulse operator API", docs_url=None, redoc_url=None)
+    ready = readiness or Readiness(required=settings.require_model_ready)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        ready.start(load_model)  # no-op unless the model is required to be ready
+        yield
+
+    app = FastAPI(
+        title="Groww pulse operator API", docs_url=None, redoc_url=None, lifespan=lifespan
+    )
     expected = settings.api_token if token is None else token
 
     def sessions() -> async_sessionmaker[AsyncSession]:
@@ -90,10 +104,10 @@ def create_app(
         return "api-token"
 
     @app.get("/healthz")
-    async def healthz() -> dict[str, Any]:
+    async def healthz() -> JSONResponse:
         async with sessions()() as session:
             await session.execute(text("SELECT 1"))
-        return {"status": "ok"}
+        return JSONResponse(ready.body(), status_code=200 if ready.ok else 503)
 
     @app.post("/api/pulses/{pulse_id}/republish")
     async def republish(
