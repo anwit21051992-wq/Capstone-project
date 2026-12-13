@@ -1,79 +1,134 @@
 # Groww Support & Product Intelligence Loop
 
-> **Disclaimer:** Facts-only. No investment advice.
+> **Facts-only. No investment advice.**
 
-A governed web application that turns public Play Store reviews and incoming user questions about HDFC Mutual Fund schemes into two governed outputs:
+A governed web application that joins two feedback streams for Groww and HDFC Mutual Fund schemes, and lets each one inform the other:
 
-1. **Support reply drafts** — cited, compliance-checked, human-approved before any reply reaches a user.
-2. **Weekly product pulse** — published automatically (Google Doc append + Gmail draft) once it passes validators.
+| Loop | Input | Output |
+|---|---|---|
+| **Response loop** (support) | A customer's fee or scheme question | A cited, compliance-checked **draft reply**. A person approves, edits or rejects it. Nothing is sent without that approval. |
+| **Weekly loop** (product) | Public Play Store reviews | A **weekly pulse** of the top themes (counts, quotes, action ideas, week-on-week trend), appended to a Google Doc, with a Gmail draft (never a send). |
 
-## Project Structure
+The loops are linked. A question asked five times in seven days becomes a **support signal** that appears in the next pulse, and a pulse theme about fees can become a reviewed **fee explainer** that support replies reuse.
+
+## How it works
 
 ```
-.
-├── config/
-│   ├── source_registry.yaml   # All scheme URLs and citation domains (extend here, no code change)
-│   ├── theme_taxonomy.yaml    # Shared themes / cluster keys / fee keywords (architecture §4.4)
-│   └── compliance_patterns.yaml # Advice and return-figure patterns (architecture §9.1)
-├── data/
-│   ├── corpus/                 # Vector store persistence
-│   └── reviews/                # Raw/processed review data
-├── Docs/
-│   ├── problemStatement.md
-│   ├── architecture.md
-│   └── implementation-plan.md
-├── logs/                       # Structured application logs
-├── migrations/                 # Alembic migrations (every schema change is one)
-├── scripts/
-│   ├── setup_db.py             # Apply migrations, sync registry, verify both stores
-│   ├── validate_registry.py    # Validate source_registry.yaml
-│   ├── seed_test_data.py       # Seed fixtures for dev/demo
-│   ├── pii_audit.py            # Fail if any store or log holds raw PII
-│   └── llm_smoke.py            # One live LLM + embedding call
-├── src/
-│   ├── core/                   # Shared modules: config, PII, logging, LLM client, DB
-│   ├── ingestion/              # Phase 1: fetcher, parser, chunker, embedder
-│   ├── weekly_loop/            # Phase 2: review fetcher, clusterer, pulse, explainer
-│   ├── response_loop/          # Phase 3: controller, composer, reviewer, approval gate
-│   ├── agents/                 # Phase 3: facts, pattern, compliance agents
-│   ├── mcp_integrations/       # Google Docs + Gmail MCP wrappers
-│   └── interface/              # Phase 5: FastAPI app and routes
-├── tests/
-│   ├── unit/                   # Per-module unit tests
-│   ├── integration/            # Cross-module integration tests
-│   └── fixtures/               # Shared pytest fixtures and mock data
-├── .env.example                # Copy to .env and fill in secrets
-├── pyproject.toml              # Dependency ranges and tooling config
-├── requirements.lock           # Exact pinned versions (generated; install from this)
-└── README.md
+ Public pages (HDFC scheme pages, Groww help and pricing pages)
+        │ ingestion: fetch → parse → chunk → embed (BGE, local) → Chroma + SQLite
+        ▼
+ Question ─► PII redaction ─► Controller ─┬─ Facts agent      (retrieval + cited answer)
+                                          ├─ Pattern agent    (rising / recurring / one-off)
+                                          └─ Compliance agent (advice, returns, PII)
+                                   ▼
+                       Composer ─► Reviewer ─► Draft ─► human approval ─► reply
+
+ Play Store reviews ─► cluster into themes ─► pulse (≤ 250 words) ─► validators ─► Google Doc + Gmail draft
 ```
 
-## Quick Start
+**Guardrails, in three layers.** Code (PII redaction, return-figure and advice patterns, length limits, a citation-domain allowlist, the approval gate), agents (Compliance in and out, a Reviewer that hard-fails uncited claims) and prompts (facts-only framing and refusals). The Gmail integration can only create drafts: the send tool is blocked in the client.
 
-### 1. Prerequisites
+## What you get
 
-- **Python 3.12** (3.14 lacks wheels for some chromadb dependencies)
-- A Gemini API key (or OpenAI key)
-- Google Cloud project with Docs + Gmail APIs enabled (for weekly publish)
+A Next.js interface with sign-in and these screens:
 
-### 2. Install
+| Screen | Purpose |
+|---|---|
+| **Home** | Waiting-for-review count, open support signals, and a box to try a question. |
+| **Queue** | Incoming questions (redacted) with the draft, citation, routing note, pattern and reviewer flags. Approve, edit or reject. |
+| **Weekly Pulse** | The pulse for any stored week: themes, quotes, action ideas, trend, support signals, run log. Run a preview, open the Google Doc, create the email draft. |
+| **Sources** | Every source page with its type, last-checked date and freshness. |
+| **Explainers** | Canonical fee explainers with their sources and reuse counts. Admins can retire one. |
+
+Locally, with no users configured, the sign-in page offers a demo login: **`demo` / `demo1234`** (one admin).
+
+## Tech stack
+
+- **Backend:** Python 3.12, FastAPI, SQLAlchemy (async) with SQLite, Alembic migrations, ChromaDB.
+- **Embeddings:** `BAAI/bge-base-en-v1.5` through FastEmbed, run locally at a pinned revision (no key needed).
+- **LLMs:** Gemini or any OpenAI-compatible endpoint (Groq by default), configurable separately for the answers and the pulse.
+- **Google Docs and Gmail:** through an MCP server (`MCP_SERVER_URL`).
+- **Frontend:** Next.js 15, React 19, Tailwind. It does the sign-in and proxies `/api/*` to the backend, so no token reaches the browser.
+- **Scheduler:** GitHub Actions calls the backend, so the work runs where the data lives.
+
+## Repository layout
+
+```
+config/            source_registry.yaml (every source URL), theme_taxonomy.yaml, compliance_patterns.yaml
+src/
+  core/            config, PII redaction, logging, LLM client, embedder, database models
+  ingestion/       fetcher, parsers, chunker, embedding
+  weekly_loop/     review fetcher, clusterer, pulse generator, publishers, schedule gate
+  response_loop/   controller, agents, composer, reviewer, approval gate, signals
+  mcp_integrations/  Google Workspace MCP client
+  interface/       FastAPI routes (read, response, schedule, explainers, email draft)
+frontend/          the Next.js app
+migrations/        Alembic (every schema change is one)
+scripts/           start.sh, setup_db.py, run_ingestion.py, run_weekly.py, prefetch_model.py, ci/, oracle/ …
+tests/             unit and integration tests
+design/stitch/     the UI mockups the interface is built from
+Docs/              architecture, implementation plan, deployment plans
+render.yaml        Render blueprint for the backend
+```
+
+## Quick start (local)
+
+**Prerequisites:** Python **3.12** (the lockfile is built for it; 3.14 lacks wheels), Node 20 or 22, and an LLM key (Gemini, or an OpenAI-compatible one such as Groq).
 
 ```bash
-# Clone and enter the project
-cd "Capstone Project_AG"
-
-# Create virtual environment
+# 1. Backend environment
 python -m venv .venv
-.venv\Scripts\activate        # Windows
-# source .venv/bin/activate   # macOS/Linux
-
-# Install the exact locked versions, then the project itself
+.venv\Scripts\activate                # Windows   (macOS/Linux: source .venv/bin/activate)
 pip install uv
 uv pip install -r requirements.lock
 pip install -e . --no-deps
 
-# Lint/format hooks on every commit
-pre-commit install
+# 2. Settings
+copy .env.example .env                # then edit: LLM keys, HASH_SECRET, API_TOKEN, optional MCP and Google settings
+python scripts/llm_smoke.py           # checks the LLM answers and the BGE model loads (first run downloads ~210 MB)
+
+# 3. Database and sources
+python scripts/setup_db.py            # applies migrations; safe to re-run
+python scripts/validate_registry.py
+python scripts/run_ingestion.py       # fetches and embeds the 11 source pages
+
+# 4. Run
+sh scripts/start.sh                   # migrates, then serves the backend on :8000
+```
+
+In a second terminal, the interface:
+
+```bash
+cd frontend
+copy .env.example .env.local          # BACKEND_URL, API_TOKEN (the same as the backend), SESSION_SECRET (32+ chars)
+npm install
+npm run dev                           # http://localhost:3000, sign in as demo / demo1234
+```
+
+`/healthz` answers 503 `starting` until the embedding model has loaded when `REQUIRE_MODEL_READY=true` (off by default locally).
+
+> **Windows: `DLL load failed while importing _row_cy`.** Smart App Control blocks SQLAlchemy's unsigned compiled extension. `pytest` works around it. For scripts and `alembic`, set `DISABLE_SQLALCHEMY_CEXT_RUNTIME=1` first (PowerShell: `$env:DISABLE_SQLALCHEMY_CEXT_RUNTIME = "1"`).
+
+## Configuration
+
+Everything is an environment variable, listed with comments in `.env.example`. The ones you will touch first:
+
+| Variable | Purpose |
+|---|---|
+| `LLM_PROVIDER`, `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_LLM_MODEL` / `GEMINI_API_KEY`, `LLM_MODEL` | The model for questions. |
+| `PULSE_LLM_PROVIDER`, `PULSE_LLM_MODEL` | Optional separate model for the weekly pulse. |
+| `API_TOKEN` | Operator token between the interface and the backend (the same value on both sides). |
+| `HASH_SECRET` | Keys the review dedup hash. **Set once, never change it.** |
+| `MCP_SERVER_URL`, `GOOGLE_DOCS_DOCUMENT_ID`, `GMAIL_DRAFT_TO` | Publishing to Google. Without them a weekly run ends `partially_published`. |
+| `DATABASE_URL`, `CHROMA_PERSIST_DIR` | Where the data lives (a persistent disk in production). |
+
+**Adding a source:** add an entry to `config/source_registry.yaml`, run `python scripts/validate_registry.py`, then run an ingestion. No code change.
+
+**Schema changes** are always Alembic migrations, never `create_all`:
+
+```bash
+alembic revision --autogenerate -m "describe the change"
+alembic upgrade head
 ```
 
 After changing dependencies in `pyproject.toml`, regenerate the lock (CI fails if it is stale):
@@ -82,82 +137,33 @@ After changing dependencies in `pyproject.toml`, regenerate the lock (CI fails i
 uv pip compile pyproject.toml --extra dev --universal --python-version 3.12 -o requirements.lock
 ```
 
-### 3. Configure
+## Tests and checks
 
 ```bash
-# Copy the template and fill in your secrets
-copy .env.example .env
-# Edit .env with GEMINI_API_KEY, HASH_SECRET, Google credentials, Doc ID, etc.
-
-# Confirm the LLM answers and the local BGE embedding model loads (first run downloads ~210 MB)
-python scripts/llm_smoke.py
-```
-
-### 4. Initialise the database
-
-```bash
-python scripts/setup_db.py      # runs `alembic upgrade head`; safe to re-run
-```
-
-Schema changes are always Alembic migrations, never `create_all`:
-
-```bash
-alembic revision --autogenerate -m "describe the change"
-alembic upgrade head
-```
-
-### 5. Validate the source registry
-
-```bash
-python scripts/validate_registry.py
-```
-
-### 6. Run tests and checks
-
-```bash
-pytest
+pytest                                       # the full backend suite is slow (over 10 minutes); run a folder or file while developing
 ruff check . && ruff format --check .
-python scripts/pii_audit.py     # exit 1 if any store or log contains raw PII
+python scripts/pii_audit.py                  # exit 1 if any store or log holds raw PII
+cd frontend && npm run typecheck && npm test
 ```
 
-> **Windows: `DLL load failed while importing _row_cy: An Application Control policy has blocked this file`.**
-> Smart App Control blocks SQLAlchemy's unsigned compiled extension. `pytest` already works around it (see `tests/conftest.py`). For scripts and `alembic`, set `DISABLE_SQLALCHEMY_CEXT_RUNTIME=1` in your shell first (PowerShell: `$env:DISABLE_SQLALCHEMY_CEXT_RUNTIME = "1"`). SQLAlchemy then uses its pure-Python code paths, which behave the same.
+## Deployment
 
-### 7. Start the development server (from Phase 3 — `src/interface/app.py` does not exist yet)
+The backend is a single Python process with SQLite and Chroma on a persistent disk, so it runs on **one instance**. The frontend goes on Vercel and GitHub Actions keeps the schedule (Monday ingestion, then the weekly pulse with catch-up runs).
 
-```bash
-uvicorn src.interface.app:app --reload --host 0.0.0.0 --port 8000
-```
+| Document | What it covers |
+|---|---|
+| [`Docs/deployment-plan.md`](Docs/deployment-plan.md) | Render (backend, `render.yaml`), Vercel (frontend), GitHub Actions secrets, deploy rules, backups, go-live checklist. |
+| [`Docs/oracle-vm-deployment.md`](Docs/oracle-vm-deployment.md) | The same backend on any Ubuntu VM with one script (`scripts/oracle/setup.sh`). |
 
-## Key Configuration
+Nothing here has been deployed to a real host from this repository yet; treat the first deploy as the test.
 
-All scheme sources are declared in `config/source_registry.yaml`. To add a new scheme or source:
-1. Add an entry to `sources` in that file.
-2. Run `python scripts/validate_registry.py` to verify.
-3. Trigger an ingestion run — no code change required.
+## Documentation
 
-## Compliance
-
-Every output is governed by layered enforcement:
-- **Layer 1 (code):** PII redaction, return/performance regex, length validators, citation domain allowlist, approval gate.
-- **Layer 2 (agents):** Compliance Agent (inbound + outbound scan), Reviewer (hard-fail on uncited claims, advice, PII).
-- **Layer 3 (prompts):** Facts-only framing and refusal patterns.
-
-No reply reaches a user without explicit human approval.
+- [`Docs/problemStatement.md`](Docs/problemStatement.md): what the project is for.
+- [`Docs/architecture.md`](Docs/architecture.md): components, data model, pipelines, agents, compliance and interface.
+- [`Docs/implementation-plan.md`](Docs/implementation-plan.md): every task and its status, with the decisions behind them.
+- [`Docs/source-mapping.md`](Docs/source-mapping.md), [`Docs/edge-case.md`](Docs/edge-case.md), [`Docs/eval.md`](Docs/eval.md): sources, edge cases and evaluation.
 
 ---
 
-> **Disclaimer:** Facts-only. No investment advice.
-
-## Running the backend and the interface (no Docker)
-
-```
-cp .env.example .env                         # LLM keys, API_TOKEN, SESSION_SECRET, FRONTEND_USERS
-python -m venv .venv && .venv/Scripts/pip install -r requirements.lock      # Windows; use bin/ elsewhere
-sh scripts/start.sh                          # migrates the database, then serves on :8000
-cd frontend && npm install && npm run dev    # the interface on http://localhost:3000
-```
-
-`/healthz` answers 503 `starting` until the embedding model has loaded when `REQUIRE_MODEL_READY=true` (off by default locally).
-
-**On Render (native Python runtime, no Docker):** build command `pip install -r requirements.lock && python scripts/prefetch_model.py` (fetches the pinned BGE model into the project folder), start command `sh scripts/start.sh`, health check `/healthz`, `REQUIRE_MODEL_READY=true`, one instance, and a persistent disk for the SQLite file and the Chroma directory (set `DATABASE_URL` and `CHROMA_PERSIST_DIR` to paths on that disk). The frontend is built by Vercel. See `Docs/architecture.md` §11.5.
+> **Facts-only. No investment advice.**
