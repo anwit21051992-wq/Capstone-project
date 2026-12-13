@@ -63,3 +63,10 @@ def test_a_pasted_newline_does_not_break_a_setting(monkeypatch) -> None:
     cfg = Settings(_env_file=None)
     assert cfg.embedding_local_files_only is True
     assert cfg.gemini_api_key == "key-123"
+
+
+def test_python_version_file_matches_the_blueprint_and_the_lockfile() -> None:
+    pinned = (ROOT / ".python-version").read_text(encoding="utf-8").strip()
+    assert pinned == ENV["PYTHON_VERSION"]["value"]
+    assert "--python-version 3.12" in (ROOT / "requirements.lock").read_text(encoding="utf-8")
+    assert pinned.startswith("3.12.")

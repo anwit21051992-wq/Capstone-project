@@ -11,4 +11,4 @@ esac
 [ -z "${LLM_USAGE_FILE:-}" ] || mkdir -p "$(dirname "$LLM_USAGE_FILE")"
 python -m alembic upgrade head
 
-exec python -m uvicorn src.interface.api:app --host 0.0.0.0 --port "${PORT:-8000}" --workers 1
+exec python -m uvicorn src.interface.api:app --host "${HOST:-0.0.0.0}" --port "${PORT:-8000}" --workers 1
