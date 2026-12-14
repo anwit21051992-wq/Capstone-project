@@ -32,7 +32,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
             <tbody>
               {items.map((i) => (
                 <tr key={i.scheme_id} className="border-b border-light-outline-variant last:border-b-0">
-                  <td className="p-gutter-md font-label">{i.name}</td>
+                  <td className="p-gutter-md font-label">{i.name}{!!i.expected_absent?.length && <span className="mt-1 block font-body text-label-md text-light-on-surface-variant">Not on the page: {i.expected_absent.map(label).join(", ")}</span>}</td>
                   <td className="p-gutter-md"><Chip tone="grey">{label(i.document_type)}</Chip></td>
                   <td className="p-gutter-md tabular-nums">{i.last_checked ? fmtDay(i.last_checked) : "Never"}</td>
                   <td className="p-gutter-md">

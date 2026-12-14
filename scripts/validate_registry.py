@@ -105,6 +105,10 @@ def validate(registry_path: Path | None = None) -> bool:
                 f"(expected one of {sorted(DOCUMENT_TYPES)})"
             )
 
+        stray = sorted(set(scheme.expected_absent) - set(scheme.topics))
+        if stray:
+            errors.append(f"[{scheme.scheme_id}] expected_absent is not in topics: {stray}")
+
         # Topics from the section vocabulary
         unknown = sorted(set(scheme.topics) - VALID_TOPICS)
         if unknown:

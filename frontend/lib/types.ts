@@ -153,6 +153,7 @@ export interface Source {
   domain: string;
   active: boolean;
   topics: string[];
+  expected_absent?: string[];
   last_checked: string | null;
   age_days: number | null;
   freshness: "fresh" | "stale" | "unknown";

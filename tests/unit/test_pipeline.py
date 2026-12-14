@@ -133,15 +133,24 @@ class TestFirstRun:
         assert summary["sources_total"] == summary["sources_fetched"] == 11
         assert len(summary["sources_changed"]) == 11 and summary["sources_failed"] == []
         assert summary["chunks_added"] == 68
-        assert summary["topics_missing"]["hdfc-elss"] == ["section_80c"]
+        assert summary["topics_missing"] == {}  # the known gaps are expected, not missing
+        assert summary["topics_expected_absent"] == {
+            "hdfc-elss": ["section_80c"],
+            "hdfc-gold-etf-fof": ["minimum_sip", "minimum_lumpsum"],
+        }
         assert result.summary == summary
 
-    async def test_missing_topics_raise_warning_alerts(
-        self, db_session, fetcher, embedder, store, clock
-    ):
+    async def test_expected_gaps_raise_no_alert(self, db_session, fetcher, embedder, store, clock):
         await _run(db_session, fetcher, embedder, store, clock)
-        codes = {(a.code, a.severity) for a in await _alerts(db_session)}
-        assert ("topic_missing", "warning") in codes
+        assert "topic_missing" not in {a.code for a in await _alerts(db_session)}
+
+    def test_an_unexpected_missing_topic_still_alerts(self):
+        from src.ingestion.pipeline import split_missing_topics
+
+        assert split_missing_topics(["minimum_sip", "exit_load"], ["minimum_sip"]) == (
+            ["exit_load"],
+            ["minimum_sip"],
+        )
 
     async def test_fetch_failure_on_first_run_fails_loudly(
         self, db_session, fetcher, embedder, store, clock

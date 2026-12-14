@@ -28,6 +28,7 @@ chunks); ``failed``.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -48,6 +49,16 @@ from src.ingestion.fetcher import FetchFailure, PageFetcher
 log = get_logger(__name__)
 
 TOPIC_MISSING_CODE = "topic_missing"
+
+
+def split_missing_topics(
+    missing: Sequence[str], expected_absent: Sequence[str]
+) -> tuple[list[str], list[str]]:
+    """(topics that should alert, topics the registry says the page does not carry)."""
+    expected = set(expected_absent)
+    return [t for t in missing if t not in expected], [t for t in missing if t in expected]
+
+
 SECTION_LOST_CODE = "ingestion_section_lost"  # parsed OK, but a stored section vanished (edge 1.3)
 SOURCE_ERROR_CODE = "ingestion_source_error"  # unexpected exception while ingesting one source
 
@@ -63,6 +74,7 @@ class SourceOutcome:
     unchanged: int = 0
     removed: int = 0
     missing_topics: list[str] = field(default_factory=list)
+    expected_absent: list[str] = field(default_factory=list)
     lost_sections: list[str] = field(default_factory=list)
 
 
@@ -109,6 +121,9 @@ def _summarise(outcomes: list[SourceOutcome], total_sources: int) -> dict[str, A
         "chunks_removed": sum(o.removed for o in outcomes),
         "sections_lost": {o.scheme_id: o.lost_sections for o in outcomes if o.lost_sections},
         "topics_missing": {o.scheme_id: o.missing_topics for o in outcomes if o.missing_topics},
+        "topics_expected_absent": {
+            o.scheme_id: o.expected_absent for o in outcomes if o.expected_absent
+        },
     }
 
 
@@ -214,7 +229,8 @@ async def _ingest_source(
             clock,
         )
 
-    for topic in chunked.missing_topics:
+    unexpected, expected = split_missing_topics(chunked.missing_topics, source.expected_absent)
+    for topic in unexpected:
         await raise_alert(
             session,
             TOPIC_MISSING_CODE,
@@ -230,6 +246,7 @@ async def _ingest_source(
         changed=len(diff.changed),
         unchanged=len(diff.unchanged),
         removed=len(diff.removed_ids),
-        missing_topics=list(chunked.missing_topics),
+        missing_topics=unexpected,
+        expected_absent=expected,
         lost_sections=list(diff.lost_sections),
     )

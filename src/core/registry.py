@@ -59,6 +59,9 @@ class SchemeSource(BaseModel):
     domain: str
     active: bool = True
     topics: list[str] = []
+    # Topics the page is known not to carry (a fund closed to investment has no minimums). They stay in
+    # ``topics`` so a question about one is answered "not covered", but their absence raises no alert.
+    expected_absent: list[str] = []
     # Extra names users call this scheme by, on top of the ones derived from scheme_name.
     aliases: list[str] = []
 

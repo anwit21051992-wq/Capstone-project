@@ -250,6 +250,7 @@ def register_read_routes(
                     "domain": s.domain,
                     "active": s.active,
                     "topics": list(s.topics),
+                    "expected_absent": list(s.expected_absent),
                     # None when the page has never been ingested: said so, not shown as fresh.
                     "last_checked": last.isoformat() if last else None,
                     "age_days": age,
