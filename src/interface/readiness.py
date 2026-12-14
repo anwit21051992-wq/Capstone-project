@@ -1,7 +1,7 @@
 """
 readiness.py — "ready" means the embedding model is loaded (plan task 5.10, arch §11.4).
 
-The BGE model is about 440 MB and takes seconds to load. On a host such as Render the health check decides when
+The BGE model is about 440 MB and takes seconds to load. On a host such as Railway the health check decides when
 traffic may arrive, so ``/healthz`` must not say "ok" while the first question would still wait for the model (or
 fail to get it). With ``REQUIRE_MODEL_READY`` on, the app starts loading the model in the background at startup and
 ``/healthz`` answers 503 ``starting`` until it is loaded, then 200. With it off (tests, local development) the

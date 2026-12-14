@@ -2,7 +2,7 @@ name: Weekly pulse
 
 # Tasks 2.13 and 5.11. GitHub cron is UTC only and IST has no DST: 03:30 UTC Monday = 09:00 IST, one hour after
 # ingestion (weekly-ingestion.yml, 08:00 IST). GitHub can delay or drop scheduled runs, so the workflow fires
-# three times on Monday. Each hit calls the weekly trigger endpoint on the Render backend, which asks the gate
+# three times on Monday. Each hit calls the weekly trigger endpoint on the Railway backend, which asks the gate
 # (src/weekly_loop/schedule_gate.py) against its own database and answers run, skip (already done) or missed
 # (more than 6 h late, recorded there with an alert). A run is polled until it ends, so the job's colour is the
 # outcome. The weekly loop reads the same database the response loop writes (arch §11.5).

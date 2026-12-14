@@ -64,11 +64,11 @@ src/
   interface/       FastAPI routes (read, response, schedule, explainers, email draft)
 frontend/          the Next.js app
 migrations/        Alembic (every schema change is one)
-scripts/           start.sh, setup_db.py, run_ingestion.py, run_weekly.py, prefetch_model.py, ci/, oracle/ …
+scripts/           start.sh, setup_db.py, run_ingestion.py, run_weekly.py, prefetch_model.py, ci/ …
 tests/             unit and integration tests
 design/stitch/     the UI mockups the interface is built from
 Docs/              architecture, implementation plan, deployment plans
-render.yaml        Render blueprint for the backend
+railway.toml       Railway build and start settings for the backend
 ```
 
 ## Quick start (local)
@@ -148,12 +148,11 @@ cd frontend && npm run typecheck && npm test
 
 ## Deployment
 
-The backend is a single Python process with SQLite and Chroma on a persistent disk, so it runs on **one instance**. The frontend goes on Vercel and GitHub Actions keeps the schedule (Monday ingestion, then the weekly pulse with catch-up runs).
+The backend is a single Python process with SQLite and Chroma on a persistent volume, so it runs on **one instance**. The frontend goes on Vercel and GitHub Actions keeps the schedule (Monday ingestion, then the weekly pulse with catch-up runs).
 
 | Document | What it covers |
 |---|---|
-| [`Docs/deployment-plan.md`](Docs/deployment-plan.md) | Render (backend, `render.yaml`), Vercel (frontend), GitHub Actions secrets, deploy rules, backups, go-live checklist. |
-| [`Docs/oracle-vm-deployment.md`](Docs/oracle-vm-deployment.md) | The same backend on any Ubuntu VM with one script (`scripts/oracle/setup.sh`). |
+| [`Docs/deployment-plan.md`](Docs/deployment-plan.md) | Railway (backend, `railway.toml`), Vercel (frontend), GitHub Actions secrets, deploy rules, backups, go-live checklist. |
 
 Nothing here has been deployed to a real host from this repository yet; treat the first deploy as the test.
 

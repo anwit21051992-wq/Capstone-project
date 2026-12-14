@@ -2,7 +2,7 @@
 """
 prefetch_model.py — download the pinned BGE model into EMBEDDING_CACHE_DIR (plan task 5.10).
 
-Run at build time (the Render build command), so a start never downloads on a request. It loads the model through the same code the app uses, so it fails (and the build fails)
+Run at build time (the Railway build command), so a start never downloads on a request. It loads the model through the same code the app uses, so it fails (and the build fails)
 when the downloaded snapshot is not the pinned revision or has the wrong size: a deployed instance never starts with a
 different model from the one the corpus was embedded with (arch ADR-11).
 

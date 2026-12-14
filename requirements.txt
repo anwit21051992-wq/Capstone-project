@@ -1,0 +1,2 @@
+# Railway installs from this file. The exact, tested versions are in requirements.lock.
+-r requirements.lock

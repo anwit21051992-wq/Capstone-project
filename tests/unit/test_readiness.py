@@ -86,7 +86,7 @@ def test_the_start_script_migrates_then_serves_one_worker_and_has_unix_line_endi
         text.index("alembic upgrade head") < text.index("exec python -m uvicorn")
         and "--workers 1" in text
     )
-    assert '--port "${PORT:-8000}"' in text  # Render supplies the port
+    assert '--port "${PORT:-8000}"' in text  # Railway supplies the port
     assert "*.sh text eol=lf" in (ROOT / ".gitattributes").read_text()
 
 

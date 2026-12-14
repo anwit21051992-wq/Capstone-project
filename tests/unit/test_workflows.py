@@ -1,4 +1,4 @@
-"""The scheduled workflows (tasks 1.12, 2.13, 5.11): GitHub keeps time, the Render backend runs the work."""
+"""The scheduled workflows (tasks 1.12, 2.13, 5.11): GitHub keeps time, the Railway backend runs the work."""
 
 from __future__ import annotations
 

@@ -2,7 +2,7 @@
 """
 trigger_and_wait.py — what the scheduled GitHub workflows do (plan task 5.11, arch §11.5).
 
-GitHub only keeps time. This script calls the authenticated trigger endpoint on the Render backend, then polls the
+GitHub only keeps time. This script calls the authenticated trigger endpoint on the Railway backend, then polls the
 run until it finishes, so the job's colour is the run's outcome. Standard library only: the job installs nothing.
 
     BACKEND_URL=https://... API_TOKEN=... python scripts/ci/trigger_and_wait.py weekly --event schedule --cron "30 3 * * 1"

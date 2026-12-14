@@ -2,7 +2,7 @@ name: Weekly ingestion
 
 # Tasks 1.12 and 5.11. GitHub cron is UTC only: 02:30 UTC Monday = 08:00 IST Monday (IST is UTC+5:30, no DST),
 # one hour before the 09:00 IST weekly loop. GitHub only keeps time: this job calls the authenticated trigger
-# endpoint on the Render backend and polls the run, so ingestion writes the database the response loop also uses
+# endpoint on the Railway backend and polls the run, so ingestion writes the database the response loop also uses
 # (arch §11.5). The job is green when the run succeeded, red when it failed or was abandoned by a deploy.
 on:
   schedule:
