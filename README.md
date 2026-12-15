@@ -135,6 +135,7 @@ After changing dependencies in `pyproject.toml`, regenerate the lock (CI fails i
 
 ```bash
 uv pip compile pyproject.toml --extra dev --universal --python-version 3.12 -o requirements.lock
+cp requirements.lock requirements.txt        # Railway installs requirements.txt; a test checks the two match
 ```
 
 ## Tests and checks

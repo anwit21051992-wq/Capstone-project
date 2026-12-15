@@ -39,8 +39,8 @@ Railway → **New Project → Deploy from GitHub repo** → pick the repository.
 
 | Setting | Value |
 |---|---|
-| Builder | Railway's default Python builder. It installs `requirements.txt`, which points at the pinned `requirements.lock`. |
-| Python | `3.12.8`, from `.python-version`. The lockfile is built for 3.12; 3.14 has no wheels for some dependencies. |
+| Builder | Railway's default Python builder. It installs `requirements.txt`, an exact copy of the pinned `requirements.lock` (the builder copies only that file before installing, so it cannot point at another file). A test fails if the two differ; after regenerating the lock, run `cp requirements.lock requirements.txt`. |
+| Python | `3.12` (the newest 3.12 patch), from `.python-version`. The lockfile is built for 3.12; 3.14 has no wheels for some dependencies. An exact patch such as `3.12.8` can fail to install (see 2.7). |
 | Build | `python scripts/prefetch_model.py` (`railway.toml`). Downloads the pinned BGE revision into the project folder and fails the build if the revision or size differs. |
 | Start | `sh scripts/start.sh` (`railway.toml`). Creates the data directories, runs `alembic upgrade head`, then serves one `uvicorn` worker on `$PORT`. |
 | Health check | `/healthz`, timeout 300 s (`railway.toml`). It answers 503 until the embedding model has loaded. |
@@ -96,7 +96,8 @@ The corpus is empty on a new volume. Run ingestion once (section 4, step 4) befo
 
 | Symptom | Likely cause |
 |---|---|
-| The build fails installing packages, wheels `cp314` | The builder is using Python 3.14. Check `.python-version` is on `main` and set the variable `RAILPACK_PYTHON_VERSION=3.12.8` (or `NIXPACKS_PYTHON_VERSION`, depending on the builder shown in the build log). |
+| The build fails installing packages, wheels `cp314` | The builder is using Python 3.14. Check `.python-version` is on `main` and set the variable `RAILPACK_PYTHON_VERSION=3.12` (or `NIXPACKS_PYTHON_VERSION`, depending on the builder shown in the build log). |
+| The build fails at `mise install` with `No GitHub artifact attestations found for python@…` | The installer cannot verify that exact Python build. Keep `.python-version` at `3.12`, or add the variable `MISE_PYTHON_GITHUB_ATTESTATIONS=false`. |
 | `unable to open database file` | `DATABASE_URL` is unset or points outside the volume, or no volume is mounted at `/data`. |
 | `Permission denied` on `/data` | Add `RAILWAY_RUN_UID=0` (section 2.2). |
 | The health check times out | The model is still loading, or the start failed; read the deploy log. A first start can take a minute or two. |

@@ -20,12 +20,18 @@ def test_railway_settings_follow_the_plan() -> None:
 
 
 def test_the_build_installs_the_pinned_lockfile() -> None:
-    assert "-r requirements.lock" in (ROOT / "requirements.txt").read_text(encoding="utf-8")
+    # Railway copies only requirements.txt before installing, so it must hold the pins itself.
+    lock = (ROOT / "requirements.lock").read_text(encoding="utf-8").splitlines()
+    assert (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines() == lock, (
+        "requirements.txt must equal requirements.lock: run `cp requirements.lock requirements.txt`"
+    )
 
 
 def test_python_version_matches_the_lockfile() -> None:
     pinned = (ROOT / ".python-version").read_text(encoding="utf-8").strip()
-    assert pinned.startswith("3.12.")
+    assert pinned == "3.12" or pinned.startswith(
+        "3.12."
+    )  # an exact patch can lack a build attestation
     assert "--python-version 3.12" in (ROOT / "requirements.lock").read_text(encoding="utf-8")
 
 

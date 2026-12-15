@@ -1,7 +1,7 @@
 # Railway settings for the backend (Docs/deployment-plan.md). Native Python, no Docker.
 # The volume (mounted at /data), the variables and the public domain are set in the Railway dashboard.
 [build]
-# requirements.txt installs the pinned requirements.lock; this step then downloads the embedding model.
+# Railway installs requirements.txt (an exact copy of requirements.lock); this step then downloads the embedding model.
 buildCommand = "python scripts/prefetch_model.py"
 
 [deploy]
