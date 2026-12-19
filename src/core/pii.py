@@ -34,18 +34,26 @@ from typing import NamedTuple
 
 # ── Compiled regex patterns ────────────────────────────────────────────────────
 
-# PAN: 5 uppercase letters, 4 digits, 1 uppercase letter  (e.g. ABCDE1234F)
-_PAN_RE = re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b")
+# PAN: 5 letters, 4 digits, 1 letter (e.g. ABCDE1234F). Also caught when typed in lower case or broken up
+# by single spaces or hyphens ("AB CDE1234F", "ABCDE-1234-F"): people obfuscate it by hand (edge-case 0.7).
+_PAN_RE = re.compile(
+    r"(?<![A-Za-z0-9])[A-Za-z](?:[ \-]?[A-Za-z]){4}"
+    r"[ \-]?[0-9](?:[ \-]?[0-9]){3}[ \-]?[A-Za-z](?![A-Za-z0-9])"
+)
 
 # Aadhaar: 12 digits, optionally space- or hyphen-separated in groups of 4
 _AADHAAR_RE = re.compile(r"\b[2-9]\d{3}[\s\-]?\d{4}[\s\-]?\d{4}\b")
 
-# Indian phone: +91/0 prefix optional, 10 digits starting with 6-9
+# Indian phone: +91/91/0 prefix optional, 10 digits starting with 6-9, written whole or as 5-5 or 3-3-4
 _PHONE_RE = re.compile(
     r"(?<!\d)"  # no digit before
-    r"(?:\+91[\s\-]?|0)?[6-9]\d{9}"  # optional country/trunk code + 10 digits
+    r"(?:(?:\+?91|0)[ \-]?)?"  # optional country/trunk code
+    r"[6-9](?:\d{9}|\d{4}[ \-]\d{5}|\d{2}[ \-]\d{3}[ \-]\d{4})"
     r"(?!\d)"  # no digit after
 )
+
+# International phone: "+" country code then 7-12 digits, with spaces, dots, hyphens or brackets between them
+_INTL_PHONE_RE = re.compile(r"(?<![\w+])\+[1-9]\d{0,2}(?:[ \-.()]*\d){7,12}(?!\d)")
 
 # Email address
 _EMAIL_RE = re.compile(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}")
@@ -71,6 +79,7 @@ _NUMERIC_ACCOUNT_RE = re.compile(r"\b\d{16,18}\b")
 _PATTERNS: list[tuple[str, re.Pattern[str], str]] = [
     ("pan", _PAN_RE, "[PAN-REDACTED]"),
     ("phone", _PHONE_RE, "[PHONE-REDACTED]"),
+    ("phone", _INTL_PHONE_RE, "[PHONE-REDACTED]"),
     ("aadhaar", _AADHAAR_RE, "[AADHAAR-REDACTED]"),
     ("email", _EMAIL_RE, "[EMAIL-REDACTED]"),
     ("otp", _OTP_RE, r"\1[OTP-REDACTED]"),  # keeps keyword, redacts digits

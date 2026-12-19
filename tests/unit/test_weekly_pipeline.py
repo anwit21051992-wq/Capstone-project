@@ -48,14 +48,16 @@ ONE_THEME_REPLY = (
 
 
 class FakeFetcher:
-    def __init__(self, reviews=(), error: Exception | None = None) -> None:
-        self.reviews, self.error, self.calls = tuple(reviews), error, 0
+    def __init__(
+        self, reviews=(), error: Exception | None = None, mode: str = "incremental"
+    ) -> None:
+        self.reviews, self.error, self.calls, self.mode = tuple(reviews), error, 0, mode
 
     async def fetch(self, session):
         self.calls += 1
         if self.error:
             raise self.error
-        return ReviewFetchResult(self.reviews, "incremental", END, pages=1)
+        return ReviewFetchResult(self.reviews, self.mode, END, pages=1)
 
 
 class FakeClusterer:
@@ -232,6 +234,24 @@ class TestPublished:
         assert (
             "9876543210" not in stored.text_redacted and stored.pulse_window_id == r.pulse_window_id
         )
+
+    async def test_a_first_run_keeps_the_newest_300_after_the_redactor_has_dropped_its_share(
+        self, db_session, week, monkeypatch
+    ):
+        from src.core.config import settings
+
+        monkeypatch.setattr(settings, "review_backfill_max", 2)
+        result, _ = week
+        raws = [
+            RawReview("h-only-pii", 1, date(2026, 11, 29), END, "9876543210"),  # redactor drops it
+            RawReview("h-a", 1, date(2026, 11, 29), END, "charges are huge"),
+            RawReview("h-b", 2, date(2026, 11, 28), END, "app keeps crashing"),
+            RawReview("h-c", 3, date(2026, 11, 27), END, "slow support replies"),
+        ]
+        pipe, _, _ = build(result, fetcher=FakeFetcher(raws, mode="backfill"))
+        await pipe.run(db_session)
+        stored = (await db_session.execute(select(Review.hashed_store_id))).scalars().all()
+        assert {"h-a", "h-b"} <= set(stored) and "h-c" not in stored and "h-only-pii" not in stored
 
     async def test_a_new_canonical_retires_the_previous_one(self, db_session, week):
         result, _ = week

@@ -20,7 +20,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import yaml
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, field_validator, model_validator
 
 from src.core.config import settings
 from src.core.logging import get_logger
@@ -88,6 +88,17 @@ class RegistryConfig(BaseModel):
     allowed_citation_domains: list[str]
     refusal_link_domains: list[str]
     refusal_links: dict[str, str] = {}
+
+    @model_validator(mode="after")
+    def scheme_ids_are_unique(self) -> RegistryConfig:
+        """A repeated scheme_id would make one scheme's chunks overwrite another's (edge-case 0.1 / 1.7)."""
+        seen: set[str] = set()
+        dupes = sorted(
+            {s.scheme_id for s in self.sources if s.scheme_id in seen or seen.add(s.scheme_id)}
+        )
+        if dupes:
+            raise ValueError(f"duplicate scheme_id in source registry: {', '.join(dupes)}")
+        return self
 
 
 # ── Registry class ─────────────────────────────────────────────────────────────

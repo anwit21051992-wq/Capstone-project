@@ -251,3 +251,24 @@ class TestEmptyFirstPage:
         )
         result = await fetcher.fetch_since(datetime(2026, 11, 1, tzinfo=UTC))
         assert result.reviews == () and result.pages == 1
+
+
+class TestBackfillCap:
+    def pages(self):
+        # 3 pages of 4 reviews, newest first (r0 is the newest).
+        return [
+            [row(f"r{p * 4 + i}", aware(hours=p * 4 + i + 1)) for i in range(4)] for p in range(3)
+        ]
+
+    async def test_the_first_run_fetches_headroom_beyond_the_cap_for_the_redactor(self):
+        scraper = FakeScraper(*self.pages())
+        result = await fetcher(scraper, backfill_max=3).fetch_since(aware(weeks=10), "backfill")
+        assert len(result.reviews) == 6
+        assert result.reviews[0].created_at > result.reviews[-1].created_at
+        assert len(scraper.calls) == 2  # stopped paging once it had enough
+
+    async def test_a_weekly_run_is_not_capped(self):
+        result = await fetcher(FakeScraper(*self.pages()), backfill_max=6).fetch_since(
+            aware(weeks=1), "incremental"
+        )
+        assert len(result.reviews) == 12

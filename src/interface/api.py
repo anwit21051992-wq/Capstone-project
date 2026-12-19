@@ -26,7 +26,7 @@ idempotent by design, so an ``Idempotency-Key`` header is accepted and changes n
 from __future__ import annotations
 
 import secrets
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -38,6 +38,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from src.core.config import settings
 from src.core.logging import get_logger
+from src.core.preflight import check_stores
 from src.core.runs import PipelineBusy
 from src.interface.email_draft_api import register_email_draft_routes
 from src.interface.explainer_api import register_explainer_routes
@@ -77,12 +78,17 @@ def create_app(
     readiness: Readiness | None = None,
     load_model: Callable[[], object] = load_embedding_model,
     gmail: GmailPublisher | None = None,
+    preflight: Callable[[], Awaitable[None]] | None = None,
 ) -> FastAPI:
     """Build the app. Arguments are for tests; the defaults read the real database and settings."""
     ready = readiness or Readiness(required=settings.require_model_ready)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        # Production refuses to start with an unreachable store (edge 0.3); tests and local runs skip it.
+        check = preflight or (check_stores if settings.is_production else None)
+        if check is not None:
+            await check()
         ready.start(load_model)  # no-op unless the model is required to be ready
         yield
 

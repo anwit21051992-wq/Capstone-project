@@ -45,6 +45,10 @@ LANG = "en"
 COUNTRY = "in"
 FETCH_FAILED_CODE = "review_fetch_failed"
 
+#: The redactor drops some fetched reviews later (nothing left but personal data), so a first run
+#: fetches this many times the cap and the pipeline trims to the cap after that cleanup.
+BACKFILL_HEADROOM = 2
+
 Mode = Literal["backfill", "incremental"]
 # (app_id, *, lang, country, count, continuation_token) -> (raw reviews, next token or None)
 Scraper = Callable[..., tuple[list[dict[str, Any]], Any]]
@@ -123,6 +127,7 @@ class ReviewFetcher:
         clock: Clock = system_clock,
         app_id: str | None = None,
         backfill_weeks: int | None = None,
+        backfill_max: int | None = None,
         max_attempts: int = 3,
         backoff_seconds: float = 2.0,
         page_delay_seconds: float = 1.0,
@@ -133,6 +138,8 @@ class ReviewFetcher:
         self._clock = clock
         self._app_id = app_id or settings.play_store_app_id
         self._weeks = settings.review_backfill_weeks if backfill_weeks is None else backfill_weeks
+        cap = settings.review_backfill_max if backfill_max is None else backfill_max
+        self._backfill_max = cap * BACKFILL_HEADROOM
         self._max_attempts = max_attempts
         self._backoff = backoff_seconds
         self._page_delay = page_delay_seconds
@@ -176,12 +183,17 @@ class ReviewFetcher:
             # Newest first: once a page reaches back past the cutoff there is nothing newer left.
             if token is None or not raw or (oldest is not None and oldest < cutoff):
                 break
+            if mode == "backfill" and len(kept) >= self._backfill_max:
+                break  # enough for the first run; the newest reviews come first
             await self._sleep(self._page_delay)
         else:
             log.warning("review_fetch_page_cap", category="review", pages=pages)
 
+        newest = sorted(kept.values(), key=lambda r: r.created_at, reverse=True)
+        if mode == "backfill":
+            newest = newest[: self._backfill_max]
         result = ReviewFetchResult(
-            reviews=tuple(sorted(kept.values(), key=lambda r: r.created_at, reverse=True)),
+            reviews=tuple(newest),
             mode=mode,
             cutoff=cutoff,
             pages=pages,

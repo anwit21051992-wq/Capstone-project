@@ -301,6 +301,10 @@ class WeeklyPipeline:
         async with _step("fetch_store", steps) as rec:
             raw_reviews, fetch_summary = await self._fetch(session, rec, info)
             redacted, rstats = redact_reviews(raw_reviews)
+            if (
+                fetch_summary.get("mode") == "backfill"
+            ):  # newest first; the cap counts clean reviews
+                redacted = redacted[: settings.review_backfill_max]
             stored = await store_reviews(session, redacted, clock=self._clock)
             await session.commit()
             rec.update(fetch_summary | {"redacted_out": rstats.reviews_out} | stored.summary())

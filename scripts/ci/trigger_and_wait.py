@@ -68,6 +68,17 @@ def make_http(base: str, token: str) -> Http:
     return call
 
 
+def refusal_reason(code: int, out: dict[str, Any]) -> str:
+    """Why the backend refused: its error code (FastAPI nests it under ``detail``), or what the status means."""
+    detail = out.get("detail")
+    reason = out.get("error") or (detail.get("error") if isinstance(detail, dict) else detail)
+    hint = {
+        401: "the API_TOKEN secret does not match the backend's API_TOKEN",
+        503: "the backend has no API_TOKEN set (api_not_configured) or is not ready",
+    }.get(code, "")
+    return " - ".join(str(x) for x in (reason, hint) if x)
+
+
 def say(level: str, text: str) -> None:
     print(f"::{level}::{text}" if level in ("error", "warning") else text, flush=True)
 
@@ -165,7 +176,7 @@ def run(
             },
         )
     if code not in (200, 202):
-        say("error", f"trigger_refused: HTTP {code} {out.get('error', '')}")
+        say("error", f"trigger_refused: HTTP {code} {refusal_reason(code, out)}")
         return FAILED
     action = out.get("action")
     if action == "skip":

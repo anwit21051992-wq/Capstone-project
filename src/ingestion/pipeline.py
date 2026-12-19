@@ -59,6 +59,15 @@ def split_missing_topics(
     return [t for t in missing if t not in expected], [t for t in missing if t in expected]
 
 
+EMPTY_REGISTRY_CODE = "ingestion_registry_empty"  # no active source: nothing to ingest (edge 0.2)
+
+
+class EmptyRegistryError(RuntimeError):
+    """The registry has no active source. An empty corpus must never look like a successful run."""
+
+    code = EMPTY_REGISTRY_CODE
+
+
 SECTION_LOST_CODE = "ingestion_section_lost"  # parsed OK, but a stored section vanished (edge 1.3)
 SOURCE_ERROR_CODE = "ingestion_source_error"  # unexpected exception while ingesting one source
 
@@ -145,6 +154,10 @@ async def run_ingestion(
     fatal: str | None = None
 
     try:
+        if not sources:
+            msg = "source registry has no active source; fix config/source_registry.yaml"
+            await raise_alert(session, EMPTY_REGISTRY_CODE, msg, "error", run, clock)
+            raise EmptyRegistryError(msg)
         await _sync_registry_rows(session, sources)
         ident = embedder.identity
         try:

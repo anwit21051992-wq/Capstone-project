@@ -178,6 +178,8 @@ class Settings(BaseSettings):
     play_store_app_id: str = Field(default="com.nextbillion.groww")
     play_store_locale: str = Field(default="en_IN")
     review_backfill_weeks: int = Field(default=10, ge=8, le=12)  # plan 2.1: allowed 8-12
+    review_backfill_max: int = Field(default=300, ge=1)  # newest N reviews kept on the first run
+
     # Backup source for when the Play Store fetch fails (task 2.17): redacted reviews, newer than the last fetch.
     reviews_backup_path: str = Field(default="./data/reviews_backup.json")
 

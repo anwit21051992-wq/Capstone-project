@@ -358,3 +358,14 @@ def test_the_client_is_standard_library_only():
 
     assert all(m in sys.stdlib_module_names or m == "__future__" for m in imports), imports
     assert asyncio  # keep the import used
+
+
+def test_a_refusal_names_its_reason() -> None:
+    trigger = trigger_module()
+    assert "api_not_configured" in trigger.refusal_reason(
+        503, {"detail": {"error": "api_not_configured"}}
+    )
+    assert "API_TOKEN secret does not match" in trigger.refusal_reason(
+        401, {"detail": {"error": "unauthorized"}}
+    )
+    assert trigger.refusal_reason(500, {}) == ""

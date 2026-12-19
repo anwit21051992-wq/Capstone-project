@@ -117,6 +117,22 @@ def _is_retryable(exc: BaseException) -> bool:
     return False
 
 
+class LLMAuthError(RuntimeError):
+    """The provider rejected the API key (missing, revoked or wrong). Retrying cannot help (edge 0.4)."""
+
+
+_KEY_ENV = {"gemini": "GEMINI_API_KEY", "openai": "OPENAI_API_KEY"}
+
+
+def _is_auth_failure(exc: BaseException) -> bool:
+    """True for a rejected credential: HTTP 401/403, or Gemini's 400 ``API key not valid``."""
+    status = getattr(exc, "status_code", None) or getattr(exc, "code", None)
+    if status in (401, 403):
+        return True
+    text = str(exc).lower()
+    return status == 400 and ("api key not valid" in text or "api_key_invalid" in text)
+
+
 def _retry_after_seconds(exc: BaseException) -> float | None:
     """Seconds the server asked us to wait (HTTP 429), or None if this is not a rate-limit error."""
     if getattr(exc, "status_code", None) != 429:
@@ -364,6 +380,12 @@ class LLMClient:
         except LLMBudgetExceeded:
             raise
         except Exception as exc:
+            if _is_auth_failure(exc):
+                name = self.provider_name
+                raise LLMAuthError(
+                    f"the {name} API key was rejected; set a valid "
+                    f"{_KEY_ENV.get(name, 'API key')} (it may be missing, revoked or expired)"
+                ) from exc
             retry_after = _retry_after_seconds(exc)
             if retry_after is not None:
                 raise LLMBudgetExceeded(
