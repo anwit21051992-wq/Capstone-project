@@ -89,6 +89,13 @@ def create_app(
         check = preflight or (check_stores if settings.is_production else None)
         if check is not None:
             await check()
+        if (
+            settings.reset_reviews_on_start
+        ):  # a one-time clean slate; the flag is removed after the deploy
+            from src.weekly_loop.review_reset import reset_unpublished_reviews
+
+            async with sessions()() as session:
+                await reset_unpublished_reviews(session)
         ready.start(load_model)  # no-op unless the model is required to be ready
         yield
 
