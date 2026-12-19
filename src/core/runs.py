@@ -41,15 +41,8 @@ class PipelineBusy(Exception):
     """Another run of this pipeline holds the lock (API maps this to HTTP 409)."""
 
 
-async def start_run(
-    session: AsyncSession,
-    pipeline: Pipeline,
-    trigger: Trigger,
-    actor: str | None = None,
-    clock: Clock = system_clock,
-) -> PipelineRun:
-    now = clock.now()
-    # A crashed run must not hold the lock forever.
+async def abandon_stale_runs(session: AsyncSession, pipeline: Pipeline, now: datetime) -> None:
+    """A crashed or restarted run must not hold the lock (or block the schedule gate) forever."""
     await session.execute(
         update(PipelineRun)
         .where(
@@ -59,6 +52,18 @@ async def start_run(
         )
         .values(status="abandoned", finished_at=now)
     )
+    await session.commit()
+
+
+async def start_run(
+    session: AsyncSession,
+    pipeline: Pipeline,
+    trigger: Trigger,
+    actor: str | None = None,
+    clock: Clock = system_clock,
+) -> PipelineRun:
+    now = clock.now()
+    await abandon_stale_runs(session, pipeline, now)
     run = PipelineRun(
         pipeline=pipeline, trigger=trigger, status="running", started_at=now, actor=actor
     )

@@ -37,6 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.clock import IST
 from src.core.db import PipelineRun
+from src.core.runs import abandon_stale_runs
 
 Action = Literal["run", "skip", "missed"]
 
@@ -75,6 +76,7 @@ async def decide(
     dispatch_trigger: str | None = None,
 ) -> GateDecision:
     reference = weekly_reference(now)
+    await abandon_stale_runs(session, "weekly_loop", now)
     rows = await session.execute(
         select(PipelineRun.status).where(
             PipelineRun.pipeline == "weekly_loop", PipelineRun.started_at >= reference

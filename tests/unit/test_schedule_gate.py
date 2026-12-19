@@ -103,9 +103,16 @@ class TestSkip:
             assert (d.action, d.reason) == ("skip", "already_done")
 
     async def test_a_running_run_holds_the_week(self, db_session):
-        await add_run(db_session, "running", at(minutes=2))
+        await add_run(db_session, "running", at(hours=2, minutes=30))
         d = await decide(db_session, at(hours=3), event="schedule", cron=SECOND)
         assert (d.action, d.reason) == ("skip", "another_run_in_progress")
+
+    async def test_a_run_stuck_for_over_two_hours_no_longer_holds_the_week(self, db_session):
+        await add_run(db_session, "running", at(minutes=2))  # killed by a restart, never finished
+        d = await decide(db_session, at(hours=3), event="schedule", cron=SECOND)
+        assert d.action == "run"
+        status = (await db_session.execute(select(PipelineRun.status))).scalar_one()
+        assert status == "abandoned"
 
     async def test_a_recorded_miss_is_not_recorded_twice(self, db_session):
         await add_run(db_session, "missed", at(hours=6, minutes=2))
@@ -186,7 +193,7 @@ class TestManualPreviewDispatch:
         assert (d.action, d.trigger) == ("run", "manual")
 
     async def test_a_preview_never_runs_beside_another_run(self, db_session):
-        await add_run(db_session, "running", at(minutes=2))
+        await add_run(db_session, "running", at(days=1, minutes=-30))
         d = await decide(
             db_session, at(days=1), event="workflow_dispatch", dispatch_trigger="manual"
         )

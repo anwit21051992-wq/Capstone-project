@@ -30,7 +30,7 @@ from sqlalchemy import select
 from src.core.clock import system_clock
 from src.core.db import PipelineRun
 from src.core.logging import get_logger
-from src.core.runs import PipelineBusy, is_running, record_missed
+from src.core.runs import PipelineBusy, abandon_stale_runs, is_running, record_missed
 from src.interface.read_api import run_view
 from src.weekly_loop.schedule_gate import decide
 
@@ -130,6 +130,7 @@ def register_schedule_routes(
     ) -> JSONResponse:
         body = body or IngestionBody()
         async with sessions() as session:
+            await abandon_stale_runs(session, "ingestion", system_clock.now())
             if await is_running(session, "ingestion"):
                 return JSONResponse({"action": "skip", "reason": "another_run_in_progress"})
         started = system_clock.now()

@@ -325,6 +325,8 @@ class FactsAnswerGenerator:
         except TimeoutError as exc:
             raise FactsUnavailable("the model did not answer in time") from exc
         except Exception as exc:
+            status = getattr(exc, "status_code", None)
+            log.warning("facts_llm_failed", error=type(exc).__name__, status_code=status)
             raise FactsUnavailable(f"model call failed: {type(exc).__name__}") from exc
 
         tokens = response.prompt_tokens + response.completion_tokens
